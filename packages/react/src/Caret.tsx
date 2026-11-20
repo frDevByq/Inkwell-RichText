@@ -25,6 +25,19 @@ export function Caret({ host }: { host: HTMLElement }) {
     let until = 0
     let shown = false
 
+    /** 光标旁边的字符若正在做上浮动画，coordsAtPos 会带上它的 top 偏移；扣掉，让光标贴住行而不随字符漂移 */
+    const typedOffset = (pos: number) => {
+      const { node, offset } = view.domAtPos(pos)
+      const near =
+        node.nodeType === Node.TEXT_NODE ? [node.parentElement] : [node.childNodes[offset - 1], node.childNodes[offset]]
+      for (const n of near) {
+        const el = n instanceof Element ? n : n?.parentElement
+        const typed = el?.closest('.ink-typed')
+        if (typed) return Number.parseFloat(getComputedStyle(typed).top) || 0
+      }
+      return 0
+    }
+
     const measure = () => {
       if (editor.isDestroyed || !view.hasFocus()) return null
       const sel = view.state.selection
@@ -32,7 +45,8 @@ export function Caret({ host }: { host: HTMLElement }) {
       try {
         const c = view.coordsAtPos(sel.head)
         const hr = host.getBoundingClientRect()
-        return { x: c.left - hr.left, y: c.top - hr.top, h: Math.max(c.bottom - c.top, 8) }
+        const dy = typedOffset(sel.head)
+        return { x: c.left - hr.left, y: c.top - hr.top - dy, h: Math.max(c.bottom - c.top, 8) }
       } catch {
         return null
       }

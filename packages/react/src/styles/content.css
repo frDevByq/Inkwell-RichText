@@ -130,6 +130,8 @@
 /* —— 输入动画（InkTyping 的 Decoration） —— */
 .ink-typed {
   position: relative;
+  /* 必须显式给 0：relative 元素的 top 默认是 auto，.3em → auto 无法插值，会在进度 50% 时瞬间跳变 */
+  top: 0;
   animation-duration: var(--ink-typed-dur, 280ms);
   animation-timing-function: var(--ink-typed-ease, ease-out);
   animation-fill-mode: both;
