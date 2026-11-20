@@ -17,6 +17,7 @@ export function Caret({ host, shape = 'block' }: { host: HTMLElement; shape?: Ca
   const ref = useRef<HTMLDivElement>(null)
   const motionRef = useRef(motion)
   motionRef.current = motion
+  const glyphRef = useRef<HTMLSpanElement>(null)
   const shapeRef = useRef(shape)
   shapeRef.current = shape
 
@@ -46,15 +47,23 @@ export function Caret({ host, shape = 'block' }: { host: HTMLElement; shape?: Ca
       return 0
     }
 
-    const blockWidth = (head: number, left: number, top: number) => {
-      if (view.state.doc.resolve(head).nodeAfter?.isText) {
-        const n = view.coordsAtPos(head + 1, -1)
+    /** 方块下的字符：宽度、字符本身、所在元素（取字体用） */
+    const blockInfo = (head: number, left: number, top: number): { w: number; ch: string; el: Element | null } => {
+      const after = view.state.doc.resolve(head).nodeAfter
+      if (after?.isText && after.text) {
+        const ch = Array.from(after.text)[0]!
+        const n = view.coordsAtPos(head + ch.length, -1)
         // 同一行才算；折行时下一个字符在下一行
-        if (Math.abs(n.top - top) < 2 && n.left > left) return n.left - left
+        if (Math.abs(n.top - top) < 2 && n.left > left) {
+          const { node, offset } = view.domAtPos(head + ch.length)
+          const owner = node.nodeType === Node.TEXT_NODE ? node : (node.childNodes[offset - 1] ?? node)
+          const el = owner instanceof Element ? owner : owner.parentElement
+          return { w: n.left - left, ch, el }
+        }
       }
       const { node } = view.domAtPos(head)
       const el = node instanceof Element ? node : node.parentElement
-      return 0.6 * (el ? Number.parseFloat(getComputedStyle(el).fontSize) : 16)
+      return { w: 0.6 * (el ? Number.parseFloat(getComputedStyle(el).fontSize) : 16), ch: '', el: null }
     }
 
     const measure = () => {
@@ -65,11 +74,41 @@ export function Caret({ host, shape = 'block' }: { host: HTMLElement; shape?: Ca
         const c = view.coordsAtPos(sel.head)
         const hr = host.getBoundingClientRect()
         const dy = typedOffset(sel.head)
-        const w = shapeRef.current === 'block' ? blockWidth(sel.head, c.left, c.top) : BAR_WIDTH
-        return { x: c.left - hr.left, y: c.top - hr.top - dy, h: Math.max(c.bottom - c.top, 8), w }
+        const b = shapeRef.current === 'block' ? blockInfo(sel.head, c.left, c.top) : null
+        return {
+          x: c.left - hr.left,
+          y: c.top - hr.top - dy,
+          h: Math.max(c.bottom - c.top, 8),
+          w: b ? b.w : BAR_WIDTH,
+          ch: b?.ch ?? '',
+          el: b?.el ?? null,
+        }
       } catch {
         return null
       }
+    }
+
+    // 反色字形：固定画在目标字符的位置，方块（overflow: hidden）只负责裁剪，
+    // 所以滑动中看到的是方块「盖上」字符，而不是字形被拖着走
+    const glyph = glyphRef.current!
+    let glyphFont = ''
+    const paintGlyph = (t: { x: number; y: number; h: number; ch: string; el: Element | null }, cx: number, cy: number) => {
+      if (glyph.textContent !== t.ch) glyph.textContent = t.ch
+      if (!t.ch || !t.el) return
+      const cs = getComputedStyle(t.el)
+      const font = `${cs.fontStyle}|${cs.fontWeight}|${cs.fontSize}|${cs.fontFamily}|${cs.letterSpacing}`
+      if (font !== glyphFont) {
+        glyphFont = font
+        Object.assign(glyph.style, {
+          fontStyle: cs.fontStyle,
+          fontWeight: cs.fontWeight,
+          fontSize: cs.fontSize,
+          fontFamily: cs.fontFamily,
+          letterSpacing: cs.letterSpacing,
+        })
+      }
+      glyph.style.lineHeight = `${t.h}px`
+      glyph.style.transform = `translate(${t.x - cx}px, ${t.y - cy}px)`
     }
 
     const frame = (now: number) => {
@@ -97,6 +136,7 @@ export function Caret({ host, shape = 'block' }: { host: HTMLElement; shape?: Ca
         const stretch = m.enabled ? 1 + Math.min(Math.abs(sy.v) / 2400, 0.35) : 1
         el.style.height = `${sh.x}px`
         el.style.width = `${Math.max(sw.x, 1)}px`
+        paintGlyph(t, sx.x, sy.x)
         el.style.transform = `translate3d(${sx.x}px, ${sy.x}px, 0) scaleY(${stretch})`
         el.setAttribute('data-visible', '')
       }
@@ -142,5 +182,9 @@ export function Caret({ host, shape = 'block' }: { host: HTMLElement; shape?: Ca
     editor.view.dom.dispatchEvent(new Event('ink-caret-kick'))
   }, [shape, editor])
 
-  return <div ref={ref} className="ink-caret" data-shape={shape} aria-hidden />
+  return (
+    <div ref={ref} className="ink-caret" data-shape={shape} aria-hidden>
+      <span ref={glyphRef} className="ink-caret-glyph" />
+    </div>
+  )
 }

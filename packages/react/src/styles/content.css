@@ -161,8 +161,20 @@
 }
 .ink-caret[data-visible] { opacity: 1; }
 .ink-caret[data-shape='block'] {
+  overflow: hidden;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ink-accent) 32%, transparent);
+  background: var(--ink-caret-color, var(--ink-accent));
+}
+.ink-caret[data-shape='bar'] { background: var(--ink-caret-color, var(--ink-accent)); }
+.ink-caret[data-shape='bar'] .ink-caret-glyph { display: none; }
+/* 方块下字符的反色副本 */
+.ink-caret-glyph {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: pre;
+  color: var(--ink-caret-text, var(--ink-paper));
+  pointer-events: none;
 }
 .ink-caret[data-visible][data-idle] { animation: ink-caret-breathe 1.2s ease-in-out 0.45s infinite; }
 @keyframes ink-caret-breathe { 50% { opacity: 0.12; } }
