@@ -10,12 +10,12 @@ export interface InkwellContentProps {
   style?: CSSProperties
   /** 关闭自定义光标，回退到原生光标 */
   nativeCaret?: boolean
-  /** 自定义光标形状，默认方块 */
+  /** 自定义光标形状：pin（竖线两端圆点，默认）或 bar */
   caretShape?: CaretShape
 }
 
 /** 正文区域：编辑器本体 + 光标覆盖层 + 拼音镜像层 + 斜杠菜单 */
-export function Content({ className, style, nativeCaret = false, caretShape = 'block' }: InkwellContentProps) {
+export function Content({ className, style, nativeCaret = false, caretShape = 'pin' }: InkwellContentProps) {
   const { editor, motion, components } = useInkwell()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const SlashMenu = components.SlashMenu === undefined ? DefaultSlashMenu : components.SlashMenu

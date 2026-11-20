@@ -126,14 +126,6 @@
   color: var(--ink-ink3);
   pointer-events: none;
 }
-/* 方块光标在空行开头时占 0.6em（与 Caret 的行尾估算一致），占位文字让开 */
-.ink-content[data-caret-shape='block'] .ProseMirror-focused .is-empty::before {
-  margin-left: calc(0.6em + 3px);
-}
-.ink-root[data-ink-motion='on'] .ink-editor .is-empty::before {
-  transition: margin-left 0.25s cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-
 /* —— 输入动画（InkTyping 的 Decoration） —— */
 .ink-typed {
   position: relative;
@@ -153,36 +145,35 @@
 
 /* —— 自定义光标 —— */
 .ink-caret {
+  --ink-caret-dot: 6px;
   position: absolute;
   left: 0;
   top: 0;
   width: 2px;
+  margin-left: -1px; /* 竖线以插入点为中心 */
   border-radius: 1px;
-  background: var(--ink-accent);
+  background: var(--ink-caret-color, var(--ink-accent));
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s;
-  transform-origin: 50% 50%;
-  will-change: transform;
+  will-change: transform, height;
   z-index: 2;
 }
-.ink-caret[data-visible] { opacity: 1; }
-.ink-caret[data-shape='block'] {
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--ink-caret-color, var(--ink-accent));
-}
-.ink-caret[data-shape='bar'] { background: var(--ink-caret-color, var(--ink-accent)); }
-.ink-caret[data-shape='bar'] .ink-caret-glyph { display: none; }
-/* 方块下字符的反色副本 */
-.ink-caret-glyph {
+/* pin：两端圆点，圆心落在竖线端点 */
+.ink-caret[data-shape='pin']::before,
+.ink-caret[data-shape='pin']::after {
+  content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  white-space: pre;
-  color: var(--ink-caret-text, var(--ink-paper));
-  pointer-events: none;
+  left: 50%;
+  width: var(--ink-caret-dot);
+  height: var(--ink-caret-dot);
+  border-radius: 50%;
+  background: inherit;
+  transform: translate(-50%, -50%);
 }
+.ink-caret[data-shape='pin']::before { top: 0; }
+.ink-caret[data-shape='pin']::after { top: 100%; }
+.ink-caret[data-visible] { opacity: 1; }
 .ink-caret[data-visible][data-idle] { animation: ink-caret-breathe 1.2s ease-in-out 0.45s infinite; }
 @keyframes ink-caret-breathe { 50% { opacity: 0.12; } }
 
