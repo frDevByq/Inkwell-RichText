@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "playground",
+      "runtimeExecutable": "/Users/byq/.nvm/versions/node/v22.23.4/bin/pnpm",
+      "runtimeArgs": ["--dir", "apps/playground", "dev"],
+      "port": 5273
+    }
+  ]
+}

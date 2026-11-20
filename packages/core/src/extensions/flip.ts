@@ -2,8 +2,8 @@ import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Mapping } from '@tiptap/pm/transform'
 import type { EditorView } from '@tiptap/pm/view'
-import { animate } from 'motion'
 import type { ResolvedMotion } from '../motion'
+import { springEasing } from '../spring'
 
 export interface FlipOptions {
   getMotion: () => ResolvedMotion
@@ -20,13 +20,15 @@ interface Snap {
   rect: DOMRect
 }
 
-type Controls = { stop: () => void }
 
 export const flipKey = new PluginKey('inkFlip')
 
 /**
  * 编辑器级 FLIP：事务前记录视口内顶层块的位置，DOM 更新后反向 transform，再用弹簧回到原位。
  * 新块淡入，删除的块用快照克隆淡出。
+ *
+ * 注意：只用 Web Animations API，绝不写 ProseMirror 管理元素的 style 属性——
+ * 属性变化会被 PM 的 MutationObserver 当成外部 DOM 修改而重绘节点，动画随之丢失。
  */
 export const InkFlip = Extension.create<FlipOptions>({
   name: 'inkFlip',
@@ -39,13 +41,22 @@ export const InkFlip = Extension.create<FlipOptions>({
     const { getMotion, maxBlocks, maxChanged } = this.options
     let view: EditorView | null = null
     let pending: { snaps: Snap[]; mapping: Mapping; at: number } | null = null
-    const running = new Map<HTMLElement, Controls>()
+    const running = new Map<HTMLElement, Animation>()
+    let curve: { key: string; easing: string; duration: number } | null = null
 
     const stop = (el: HTMLElement) => {
-      running.get(el)?.stop()
+      running.get(el)?.cancel()
       running.delete(el)
-      el.style.transform = ''
-      el.style.opacity = ''
+    }
+
+    const run = (el: HTMLElement, keyframes: Keyframe[], m: ResolvedMotion) => {
+      const key = JSON.stringify(m.spring)
+      if (curve?.key !== key) curve = { key, ...springEasing(m.spring) }
+      const a = el.animate(keyframes, { duration: curve.duration, easing: curve.easing })
+      running.set(el, a)
+      a.onfinish = a.oncancel = () => {
+        if (running.get(el) === a) running.delete(el)
+      }
     }
 
     const snapshot = (v: EditorView): Snap[] => {
@@ -65,7 +76,6 @@ export const InkFlip = Extension.create<FlipOptions>({
 
     const play = (v: EditorView, snaps: Snap[], mapping: Mapping) => {
       const m = getMotion()
-      const spring = { type: 'spring' as const, ...m.spring }
       const host = v.dom.parentElement
       const moved: { snap: Snap; dom: HTMLElement }[] = []
       const removed: Snap[] = []
@@ -105,16 +115,22 @@ export const InkFlip = Extension.create<FlipOptions>({
         const replaced = snap.dom !== dom && Math.abs(snap.rect.height - r.height) > 1 && r.height > 0
         const scale = replaced ? Math.min(2, Math.max(0.5, snap.rect.height / r.height)) : 1
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && scale === 1) continue
-        jobs.push(() => {
-          dom.style.transformOrigin = '0 0'
-          running.set(dom, animate(dom, { x: [dx, 0], y: [dy, 0], scale: [scale, 1] }, spring))
-        })
+        jobs.push(() =>
+          run(
+            dom,
+            [
+              { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+              { transformOrigin: '0 0', transform: 'none' },
+            ],
+            m,
+          ),
+        )
       }
       for (const el of added) {
         stop(el)
-        jobs.push(() => {
-          running.set(el, animate(el, { opacity: [0, 1], y: [-6, 0] }, spring))
-        })
+        jobs.push(() =>
+          run(el, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], m),
+        )
       }
       if (host && removed.length) {
         const hr = host.getBoundingClientRect()
@@ -133,8 +149,11 @@ export const InkFlip = Extension.create<FlipOptions>({
               transform: '',
             })
             host.appendChild(ghost)
-            const a = animate(ghost, { opacity: [1, 0], scale: [1, 0.98] }, { duration: 0.18 * m.timeScale })
-            a.then(() => ghost.remove())
+            const a = ghost.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(0.98)' }], {
+              duration: 180 * m.timeScale,
+              easing: 'ease-out',
+            })
+            a.onfinish = a.oncancel = () => ghost.remove()
           })
         }
       }

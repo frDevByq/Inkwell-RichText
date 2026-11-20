@@ -3,18 +3,19 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.34.4",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "pnpm --filter playground dev",
-    "build": "pnpm -r --filter ./packages/** build",
+    "build": "pnpm -r --filter './packages/*' build",
     "typecheck": "pnpm -r typecheck",
-    "test": "vitest run",
-    "e2e": "pnpm --filter playground e2e"
+    "test": "vitest run"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.1",
+    "jsdom": "^31.0.1",
     "tsup": "^9.0.0",
-    "jsdom": "^31.0.1"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
   }
 }

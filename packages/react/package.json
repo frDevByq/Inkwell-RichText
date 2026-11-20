@@ -2,17 +2,26 @@
   "name": "@inkwell/react",
   "version": "0.0.0",
   "type": "module",
-  "sideEffects": ["**/*.css"],
-  "exports": { ".": "./src/index.ts" },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "publishConfig": {
     "exports": {
-      ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
       "./style.css": "./dist/index.css"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean --external react --loader .module.css=local-css",
+    "build": "tsup src/index.ts --format esm --clean --external react --loader .module.css=local-css && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
   },
   "peerDependencies": {
@@ -24,7 +33,9 @@
     "@tiptap/react": "^3.34.0",
     "@tiptap/suggestion": "^3.34.0",
     "@floating-ui/react": "^0.27.20",
-    "motion": "^14.14.0"
+    "motion": "^14.14.0",
+    "@tiptap/core": "^3.34.0",
+    "@tiptap/pm": "^3.34.0"
   },
   "devDependencies": {
     "@types/react": "^19",

@@ -3,20 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5273 --strictPort",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json",
-    "e2e": "playwright test"
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@inkwell/react": "workspace:*",
     "@inkwell/core": "workspace:*",
+    "@inkwell/react": "workspace:*",
+    "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",

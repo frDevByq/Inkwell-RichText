@@ -13,16 +13,21 @@
 
 ## 工程
 
-- pnpm monorepo：`packages/{core,markdown,feishu,react,bridge}`、`apps/playground`
-- 编辑内核 Tiptap v3；打包 tsup；测试 vitest + playwright；React 为 peer dependency
-- 常用命令（在根目录）：
-  - `pnpm install`
-  - `pnpm dev` — 启动 playground
-  - `pnpm build` / `pnpm test` / `pnpm typecheck` / `pnpm lint`
+- Node ≥ 22（`.nvmrc`；本机默认 v20，执行前 `nvm use` 或把 `~/.nvm/versions/node/v22.*/bin` 放到 PATH 前面）
+- pnpm monorepo：现有 `packages/{core,react}`、`apps/playground`；`markdown / feishu / bridge` 到对应里程碑再建
+- 编辑内核 Tiptap v3；React 为 peer dependency；工作区内各包 `exports` 直接指向 `src`，发布时由 `publishConfig` 切到 `dist`
+- 构建：tsup 只打 JS，`.d.ts` 由 `tsc -p tsconfig.build.json` 生成（TS 7 没有 compiler API，tsup 的 dts 不可用）
+- 常用命令（在根目录）：`pnpm dev`（playground，端口 5273）/ `pnpm build` / `pnpm test` / `pnpm typecheck`
+- 验证：单测用 vitest；交互和动效用内置浏览器预览 `.claude/launch.json` 里的 `playground`，playground 把编辑器挂在 `window.__inkwell` 上
+
+## 实现要点
+
+- **不要给 ProseMirror 管理的 DOM 写 style 或属性**：PM 的 MutationObserver 会把它当成外部修改，重绘节点，动画随之丢失。块级动画用原生 `el.animate()`（WAAPI），弹簧曲线用 `springEasing()` 采样成 `linear()`。
+- motion 14 对 transform 的弹簧动画走 WAAPI，inline style 一直是 `none`；检查动画状态要看 `getComputedStyle` 或 `getAnimations()`。
 
 ## 协作约定
 
 - 版本管理用 **JJ**（与 git 共存）。每完成一次修改提交一次：`jj describe -m "..."` 后 `jj new`。
 - 提交信息用中文，格式 `type(scope): 描述`；**不加任何 AI 署名 / Co-Authored-By**。
 - **推送前必须征得用户同意**。
-- 每个里程碑结束：playground 截图自检 + Playwright 测试。
+- 每个里程碑结束：在内置浏览器里对 playground 截图自检，并验证交互（暂不引入 Playwright）。

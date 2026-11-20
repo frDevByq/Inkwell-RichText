@@ -3,13 +3,22 @@
   "version": "0.0.0",
   "type": "module",
   "sideEffects": false,
-  "exports": { ".": "./src/index.ts" },
-  "publishConfig": {
-    "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } }
+  "exports": {
+    ".": "./src/index.ts"
   },
-  "files": ["dist"],
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
+    "build": "tsup src/index.ts --format esm --clean && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -21,7 +30,6 @@
     "@tiptap/extension-superscript": "^3.34.0",
     "@tiptap/extension-list": "^3.34.0",
     "@tiptap/extensions": "^3.34.0",
-    "motion": "^14.14.0",
     "pinyin-pro": "^3.29.5"
   }
 }

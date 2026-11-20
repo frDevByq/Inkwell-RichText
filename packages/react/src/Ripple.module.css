@@ -1,0 +1,16 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.wave {
+  position: absolute;
+  border-radius: 50%;
+}
+.pressable {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
