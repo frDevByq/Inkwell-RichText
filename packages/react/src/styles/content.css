@@ -160,6 +160,10 @@
   z-index: 2;
 }
 .ink-caret[data-visible] { opacity: 1; }
+.ink-caret[data-shape='block'] {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink-accent) 32%, transparent);
+}
 .ink-caret[data-visible][data-idle] { animation: ink-caret-breathe 1.2s ease-in-out 0.45s infinite; }
 @keyframes ink-caret-breathe { 50% { opacity: 0.12; } }
 

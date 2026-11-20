@@ -2,16 +2,23 @@ import { isSettled, stepSpring, type SpringState } from '@inkwell/core'
 import { useEffect, useRef } from 'react'
 import { useInkwell } from './context'
 
+export type CaretShape = 'bar' | 'block'
+
+const BAR_WIDTH = 2
+
 /**
  * 自定义光标：原生光标透明，覆盖层按 coordsAtPos 弹簧跟随。
  * 每帧重新测量目标，所以块在做 FLIP 动画、滚动、缩放时光标也能贴住文字。
  * 纵向速度越大越被拉长；停顿后呼吸闪烁。
+ * block 形状的宽度取光标后一个字符的实际宽度（中英文、空格各不相同），行尾按 0.6em 估算。
  */
-export function Caret({ host }: { host: HTMLElement }) {
+export function Caret({ host, shape = 'block' }: { host: HTMLElement; shape?: CaretShape }) {
   const { editor, motion } = useInkwell()
   const ref = useRef<HTMLDivElement>(null)
   const motionRef = useRef(motion)
   motionRef.current = motion
+  const shapeRef = useRef(shape)
+  shapeRef.current = shape
 
   useEffect(() => {
     const el = ref.current
@@ -20,6 +27,7 @@ export function Caret({ host }: { host: HTMLElement }) {
     const sx: SpringState = { x: 0, v: 0 }
     const sy: SpringState = { x: 0, v: 0 }
     const sh: SpringState = { x: 0, v: 0 }
+    const sw: SpringState = { x: BAR_WIDTH, v: 0 }
     let raf = 0
     let last = 0
     let until = 0
@@ -38,6 +46,17 @@ export function Caret({ host }: { host: HTMLElement }) {
       return 0
     }
 
+    const blockWidth = (head: number, left: number, top: number) => {
+      if (view.state.doc.resolve(head).nodeAfter?.isText) {
+        const n = view.coordsAtPos(head + 1, -1)
+        // 同一行才算；折行时下一个字符在下一行
+        if (Math.abs(n.top - top) < 2 && n.left > left) return n.left - left
+      }
+      const { node } = view.domAtPos(head)
+      const el = node instanceof Element ? node : node.parentElement
+      return 0.6 * (el ? Number.parseFloat(getComputedStyle(el).fontSize) : 16)
+    }
+
     const measure = () => {
       if (editor.isDestroyed || !view.hasFocus()) return null
       const sel = view.state.selection
@@ -46,7 +65,8 @@ export function Caret({ host }: { host: HTMLElement }) {
         const c = view.coordsAtPos(sel.head)
         const hr = host.getBoundingClientRect()
         const dy = typedOffset(sel.head)
-        return { x: c.left - hr.left, y: c.top - hr.top - dy, h: Math.max(c.bottom - c.top, 8) }
+        const w = shapeRef.current === 'block' ? blockWidth(sel.head, c.left, c.top) : BAR_WIDTH
+        return { x: c.left - hr.left, y: c.top - hr.top - dy, h: Math.max(c.bottom - c.top, 8), w }
       } catch {
         return null
       }
@@ -62,18 +82,21 @@ export function Caret({ host }: { host: HTMLElement }) {
         el.removeAttribute('data-visible')
       } else {
         if (!shown || !m.enabled) {
-          sx.x = t.x; sy.x = t.y; sh.x = t.h
-          sx.v = sy.v = sh.v = 0
+          sx.x = t.x; sy.x = t.y; sh.x = t.h; sw.x = t.w
+          sx.v = sy.v = sh.v = sw.v = 0
         } else {
           const dt = last ? (now - last) / 1000 : 1 / 60
           stepSpring(sx, t.x, m.caret, dt)
           stepSpring(sy, t.y, m.caret, dt)
           stepSpring(sh, t.h, m.caret, dt)
-          settled = isSettled(sx, t.x, 0.1) && isSettled(sy, t.y, 0.1) && isSettled(sh, t.h, 0.1)
+          stepSpring(sw, t.w, m.caret, dt)
+          settled =
+            isSettled(sx, t.x, 0.1) && isSettled(sy, t.y, 0.1) && isSettled(sh, t.h, 0.1) && isSettled(sw, t.w, 0.1)
         }
         shown = true
         const stretch = m.enabled ? 1 + Math.min(Math.abs(sy.v) / 2400, 0.35) : 1
         el.style.height = `${sh.x}px`
+        el.style.width = `${Math.max(sw.x, 1)}px`
         el.style.transform = `translate3d(${sx.x}px, ${sy.x}px, 0) scaleY(${stretch})`
         el.setAttribute('data-visible', '')
       }
@@ -94,6 +117,7 @@ export function Caret({ host }: { host: HTMLElement }) {
     editor.on('transaction', kick)
     editor.on('focus', kick)
     editor.on('blur', kick)
+    view.dom.addEventListener('ink-caret-kick', kick)
     window.addEventListener('resize', kick)
     window.addEventListener('scroll', kick, true)
     // 布局变化（样式、字体加载、宿主容器尺寸）不一定伴随事务
@@ -107,10 +131,16 @@ export function Caret({ host }: { host: HTMLElement }) {
       editor.off('transaction', kick)
       editor.off('focus', kick)
       editor.off('blur', kick)
+      view.dom.removeEventListener('ink-caret-kick', kick)
       window.removeEventListener('resize', kick)
       window.removeEventListener('scroll', kick, true)
     }
   }, [editor, host])
 
-  return <div ref={ref} className="ink-caret" aria-hidden />
+  // 形状变化时重新测量
+  useEffect(() => {
+    editor.view.dom.dispatchEvent(new Event('ink-caret-kick'))
+  }, [shape, editor])
+
+  return <div ref={ref} className="ink-caret" data-shape={shape} aria-hidden />
 }
