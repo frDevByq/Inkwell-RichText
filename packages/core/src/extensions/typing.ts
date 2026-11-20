@@ -1,8 +1,15 @@
 import { Extension } from '@tiptap/core'
+import { DOMSerializer, type Fragment } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import type { ResolvedMotion, TypingStyle } from '../motion'
-import { springEasing } from '../spring'
+
+/**
+ * 字符级动画不用弹簧采样曲线：弹簧的 linear() 前段极陡（约 30% 时长就完成 75%），
+ * 逐字淡入淡出会显得一闪而过。这里用缓和的曲线，让可见过程接近设定时长。
+ */
+const ENTER_EASE = 'cubic-bezier(0.2, 0.7, 0.3, 1)'
+const EXIT_EASE = 'cubic-bezier(0.45, 0, 0.25, 1)'
 
 export interface TypingOptions {
   getMotion: () => ResolvedMotion
@@ -26,8 +33,34 @@ export function insertedRanges(tr: Transaction): [number, number][] {
   return ranges
 }
 
+export interface Deletion {
+  /** 新文档中的位置 */
+  pos: number
+  /** 旧位置区间（删除发生时那一步的文档坐标） */
+  from: number
+  to: number
+  content: Fragment
+}
+
+/** 本次事务在同一个文本块内删除的行内内容（跨块删除交给 FLIP） */
+export function deletedRanges(tr: Transaction): Deletion[] {
+  const out: Deletion[] = []
+  tr.steps.forEach((_step, i) => {
+    const doc = tr.docs[i]!
+    tr.mapping.maps[i]!.forEach((from, to, newFrom) => {
+      if (to <= from) return
+      const $a = doc.resolve(from)
+      if (!$a.parent.isTextblock || !$a.sameParent(doc.resolve(to)) || !doc.textBetween(from, to)) return
+      out.push({ pos: tr.mapping.slice(i + 1).map(newFrom, -1), from, to, content: doc.slice(from, to).content })
+    })
+  })
+  return out
+}
+
 /**
- * 输入动画：新插入的字符临时包一层 Decoration，CSS 动画（弹簧采样的 linear() 缓动）结束后移除。
+ * 输入动画：
+ * - 新插入的字符临时包一层 Decoration，CSS 动画结束后移除；
+ * - 删除的字符在原位置留一个只读残影 widget，淡出、模糊并把宽度收到 0，后面的文字和光标随之补位。
  * 组字期间不动 DOM，上屏后对整段汉字做一次淡入。
  */
 export const InkTyping = Extension.create<TypingOptions>({
@@ -41,14 +74,7 @@ export const InkTyping = Extension.create<TypingOptions>({
     const { getMotion, maxChars } = this.options
     let seq = 0
     const queue: { id: number; ms: number }[] = []
-    let easingCache: { key: string; easing: string } | null = null
     let composing: { from: number; to: number } | null = null
-
-    const easing = (m: ResolvedMotion) => {
-      const key = JSON.stringify(m.spring)
-      if (easingCache?.key !== key) easingCache = { key, easing: springEasing(m.spring).easing }
-      return easingCache.easing
-    }
 
     const deco = (from: number, to: number, style: TypingStyle, m: ResolvedMotion) => {
       const id = ++seq
@@ -58,10 +84,46 @@ export const InkTyping = Extension.create<TypingOptions>({
         to,
         {
           class: `ink-typed ink-typed-${style}`,
-          style: `--ink-typed-dur:${m.typing.duration}ms;--ink-typed-ease:${easing(m)}`,
+          style: `--ink-typed-dur:${m.typing.duration}ms;--ink-typed-ease:${ENTER_EASE}`,
           'data-ink-typed': String(id),
         },
         { id },
+      )
+    }
+
+    /**
+     * side 的选择决定残影能否活过后续删除：DecorationSet 映射时，widget 落在删除区间端点且关联方向朝向被删一侧就会被丢弃。
+     * 退格（继续向左删）→ side 为正；向前删除（继续向右删）→ side 为负。
+     * 同一位置的多个残影按 side 排序：退格时越新的越靠左，向前删除时越新的越靠右。
+     */
+    const ghost = (pos: number, content: Fragment, backward: boolean, m: ResolvedMotion) => {
+      const id = ++seq
+      const side = backward ? 1e8 - id : -1e8 + id
+      const ms = m.typing.duration
+      queue.push({ id, ms })
+      return Decoration.widget(
+        pos,
+        (view) => {
+          const el = document.createElement('span')
+          el.className = 'ink-erased'
+          el.contentEditable = 'false'
+          el.setAttribute('aria-hidden', 'true')
+          el.appendChild(DOMSerializer.fromSchema(view.state.schema).serializeFragment(content))
+          // widget 内部的 DOM 变化 PM 会忽略，可以直接做 WAAPI
+          requestAnimationFrame(() => {
+            if (!el.isConnected) return
+            const w = el.getBoundingClientRect().width
+            el.animate(
+              [
+                { width: `${w}px`, opacity: 1, filter: 'blur(0px)', transform: 'none' },
+                { width: '0px', opacity: 0, filter: 'blur(3px)', transform: 'translateY(-0.2em)' },
+              ],
+              { duration: ms, easing: EXIT_EASE, fill: 'forwards' },
+            )
+          })
+          return el
+        },
+        { id, side, ignoreSelection: true, key: `ink-erased-${id}` },
       )
     }
 
@@ -70,7 +132,7 @@ export const InkTyping = Extension.create<TypingOptions>({
         key: typingKey,
         state: {
           init: () => DecorationSet.empty,
-          apply(tr, set) {
+          apply(tr, set, oldState) {
             set = set.map(tr.mapping, tr.doc)
             const meta = tr.getMeta(typingKey) as Meta | undefined
             if (meta?.remove) set = set.remove(set.find(undefined, undefined, (s) => meta.remove!.includes(s.id)))
@@ -91,9 +153,16 @@ export const InkTyping = Extension.create<TypingOptions>({
               }
               return set
             }
+            const add: Decoration[] = []
             const total = ranges.reduce((n, [f, t]) => n + (t - f), 0)
-            if (!total || total > maxChars) return set
-            const add = ranges.filter(([f, t]) => tr.doc.textBetween(f, t)).map(([f, t]) => deco(f, t, m.typing.style, m))
+            if (total && total <= maxChars) {
+              for (const [f, t] of ranges) if (tr.doc.textBetween(f, t)) add.push(deco(f, t, m.typing.style, m))
+            }
+            const dels = deletedRanges(tr)
+            if (dels.reduce((n, d) => n + d.content.size, 0) <= maxChars) {
+              const head = oldState.selection.head
+              for (const d of dels) add.push(ghost(d.pos, d.content, head >= d.to, m))
+            }
             return add.length ? set.add(tr.doc, add) : set
           },
         },

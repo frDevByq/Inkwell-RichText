@@ -1,7 +1,7 @@
 import { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { describe, expect, it } from 'vitest'
-import { insertedRanges } from './extensions/typing'
+import { deletedRanges, insertedRanges } from './extensions/typing'
 import { resolveMotion } from './motion'
 import { defaultSlashCommands, filterSlashCommands } from './slash'
 import { scaleSpring, springEasing } from './spring'
@@ -76,6 +76,18 @@ describe('insertedRanges', () => {
     expect(insertedRanges(tr)).toEqual([[2, 3]])
     const tr2 = editor.state.tr.insertText('YZ', 1).insertText('W', 4)
     expect(insertedRanges(tr2)).toEqual([[1, 3], [4, 5]])
+    editor.destroy()
+  })
+})
+
+describe('deletedRanges', () => {
+  it('返回同一文本块内删除的内容和新位置，跨块删除忽略', () => {
+    const editor = new Editor({ extensions: [StarterKit], content: '<p>abcd</p><p>ef</p>' })
+    const tr = editor.state.tr.delete(2, 4)
+    const d = deletedRanges(tr)
+    expect(d.map((x) => [x.pos, x.content.textBetween(0, x.content.size)])).toEqual([[2, 'bc']])
+    // 合并段落：只删了块边界，没有文字
+    expect(deletedRanges(editor.state.tr.delete(5, 7))).toEqual([])
     editor.destroy()
   })
 })

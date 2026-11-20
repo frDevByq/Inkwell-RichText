@@ -63,7 +63,7 @@ export function resolveMotion(config: MotionConfig = {}, prefersReducedMotion = 
     typing: {
       enabled: enabled && (config.typing?.enabled ?? true),
       style: config.typing?.style ?? 'rise',
-      duration: Math.round((config.typing?.duration ?? 280) * timeScale),
+      duration: Math.round((config.typing?.duration ?? 480) * timeScale),
       composition: config.typing?.composition ?? true,
     },
     layout: { enabled: enabled && (config.layout?.enabled ?? true) },

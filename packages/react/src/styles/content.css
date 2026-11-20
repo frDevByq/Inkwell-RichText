@@ -178,3 +178,15 @@
   border-bottom: 1.5px dotted color-mix(in srgb, var(--ink-accent) 70%, transparent);
 }
 .ink-compose-letter { display: inline-block; }
+
+/* —— 删除残影（InkTyping 的 widget，宽度与透明度由 WAAPI 驱动） —— */
+.ink-erased {
+  display: inline-block;
+  white-space: pre;
+  overflow-x: clip;
+  overflow-y: visible;
+  vertical-align: bottom;
+  pointer-events: none;
+  user-select: none;
+}
+.ink-root[data-ink-motion='off'] .ink-erased { display: none; }
