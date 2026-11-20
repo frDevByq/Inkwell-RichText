@@ -145,13 +145,13 @@
 
 /* —— 自定义光标 —— */
 .ink-caret {
-  --ink-caret-dot: 6px;
+  --ink-caret-dot: 5px;
   position: absolute;
   left: 0;
   top: 0;
-  width: 2px;
-  margin-left: -1px; /* 竖线以插入点为中心 */
-  border-radius: 1px;
+  width: 1.5px;
+  margin-left: -0.75px; /* 竖线以插入点为中心 */
+  border-radius: 0.75px;
   background: var(--ink-caret-color, var(--ink-accent));
   pointer-events: none;
   opacity: 0;
@@ -174,8 +174,9 @@
 .ink-caret[data-shape='pin']::before { top: 0; }
 .ink-caret[data-shape='pin']::after { top: 100%; }
 .ink-caret[data-visible] { opacity: 1; }
-.ink-caret[data-visible][data-idle] { animation: ink-caret-breathe 1.2s ease-in-out 0.45s infinite; }
-@keyframes ink-caret-breathe { 50% { opacity: 0.12; } }
+.ink-caret[data-visible][data-idle] { animation: ink-caret-blink 1.06s steps(1, end) 0.45s infinite; }
+/* 硬切闪烁，无渐变 */
+@keyframes ink-caret-blink { 50% { opacity: 0; } }
 
 /* —— 拼音镜像层 —— */
 ::highlight(ink-composing) { color: transparent; }
