@@ -160,7 +160,7 @@
   z-index: 2;
 }
 .ink-caret[data-visible] { opacity: 1; }
-.ink-caret[data-visible][data-idle] { animation: ink-caret-breathe 1.2s ease-in-out 0.45s infinite; }
+.ink-caret[data-visible][data-idle] { animation: ink-caret-breathe 1.2s ease-in-out infinite; }
 @keyframes ink-caret-breathe { 50% { opacity: 0.12; } }
 
 /* —— 拼音镜像层 —— */

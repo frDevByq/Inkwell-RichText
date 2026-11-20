@@ -24,6 +24,7 @@ export function Caret({ host }: { host: HTMLElement }) {
     let last = 0
     let until = 0
     let shown = false
+    let idleTimer: ReturnType<typeof setTimeout> | undefined
 
     /** 光标旁边的字符若正在做上浮动画，coordsAtPos 会带上它的 top 偏移；扣掉，让光标贴住行而不随字符漂移 */
     const typedOffset = (pos: number) => {
@@ -79,12 +80,16 @@ export function Caret({ host }: { host: HTMLElement }) {
       }
       last = now
       if (now < until || !settled) raf = requestAnimationFrame(frame)
-      else if (shown && m.caret.blink) el.setAttribute('data-idle', '')
     }
 
     const kick = () => {
       until = performance.now() + 1000 * motionRef.current.timeScale
       el.removeAttribute('data-idle')
+      // 停止操作 1s 后开始闪烁
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => {
+        if (shown && motionRef.current.caret.blink) el.setAttribute('data-idle', '')
+      }, 1000)
       if (!raf) {
         last = 0
         raf = requestAnimationFrame(frame)
@@ -104,6 +109,7 @@ export function Caret({ host }: { host: HTMLElement }) {
     return () => {
       ro.disconnect()
       cancelAnimationFrame(raf)
+      clearTimeout(idleTimer)
       editor.off('transaction', kick)
       editor.off('focus', kick)
       editor.off('blur', kick)
