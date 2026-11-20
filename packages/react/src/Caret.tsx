@@ -2,16 +2,12 @@ import { isSettled, stepSpring, type SpringState } from '@inkwell/core'
 import { useEffect, useRef } from 'react'
 import { useInkwell } from './context'
 
-/** pin：细竖线两端各一个圆点；bar：普通竖线 */
-export type CaretShape = 'pin' | 'bar'
-
 /**
  * 自定义光标：原生光标透明，覆盖层按 coordsAtPos 弹簧跟随。
  * 每帧重新测量目标，所以块在做 FLIP 动画、滚动、缩放时光标也能贴住文字。
- * 纵向速度越大竖线越长（只改高度，不用 scaleY，两端圆点始终是正圆）。
- * 停顿后进入「合拢」待机动画：竖线向中心收拢、两端圆点相向靠拢合成一颗墨点，再弹性张开（见 content.css）。
+ * 纵向速度越大越被拉长；停顿后呼吸闪烁。
  */
-export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: CaretShape }) {
+export function Caret({ host }: { host: HTMLElement }) {
   const { editor, motion } = useInkwell()
   const ref = useRef<HTMLDivElement>(null)
   const motionRef = useRef(motion)
@@ -35,8 +31,8 @@ export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: Care
       const near =
         node.nodeType === Node.TEXT_NODE ? [node.parentElement] : [node.childNodes[offset - 1], node.childNodes[offset]]
       for (const n of near) {
-        const e = n instanceof Element ? n : n?.parentElement
-        const typed = e?.closest('.ink-typed')
+        const el = n instanceof Element ? n : n?.parentElement
+        const typed = el?.closest('.ink-typed')
         if (typed) return Number.parseFloat(getComputedStyle(typed).top) || 0
       }
       return 0
@@ -49,7 +45,8 @@ export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: Care
       try {
         const c = view.coordsAtPos(sel.head)
         const hr = host.getBoundingClientRect()
-        return { x: c.left - hr.left, y: c.top - hr.top - typedOffset(sel.head), h: Math.max(c.bottom - c.top, 8) }
+        const dy = typedOffset(sel.head)
+        return { x: c.left - hr.left, y: c.top - hr.top - dy, h: Math.max(c.bottom - c.top, 8) }
       } catch {
         return null
       }
@@ -76,10 +73,8 @@ export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: Care
         }
         shown = true
         const stretch = m.enabled ? 1 + Math.min(Math.abs(sy.v) / 2400, 0.35) : 1
-        const h = sh.x * stretch
-        el.style.height = `${h}px`
-        el.style.setProperty('--h', `${h}px`)
-        el.style.transform = `translate3d(${sx.x}px, ${sy.x - (h - sh.x) / 2}px, 0)`
+        el.style.height = `${sh.x}px`
+        el.style.transform = `translate3d(${sx.x}px, ${sy.x}px, 0) scaleY(${stretch})`
         el.setAttribute('data-visible', '')
       }
       last = now
@@ -117,11 +112,5 @@ export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: Care
     }
   }, [editor, host])
 
-  return (
-    <div ref={ref} className="ink-caret" data-shape={shape} aria-hidden>
-      <span className="ink-caret-line" />
-      <span className="ink-caret-dot ink-caret-dot-top" />
-      <span className="ink-caret-dot ink-caret-dot-bottom" />
-    </div>
-  )
+  return <div ref={ref} className="ink-caret" aria-hidden />
 }

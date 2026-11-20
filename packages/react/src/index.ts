@@ -6,7 +6,6 @@ export const Inkwell = { Root, Content }
 
 export { Root as InkwellRoot, type InkwellRootProps, type InkwellHandle } from './Root'
 export { Content as InkwellContent, type InkwellContentProps } from './Content'
-export type { CaretShape } from './Caret'
 export { SlashMenu } from './slash/SlashMenu'
 export type { InkSlashCommand, SlashMenuState } from './slash/store'
 export { Ripple, Pressable, type RippleProps, type PressableProps } from './Ripple'
