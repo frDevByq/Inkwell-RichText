@@ -1,0 +1,7 @@
+export * from './theme'
+export * from './spring'
+export * from './motion'
+export * from './slash'
+export { inkwellKit, type InkwellKitOptions } from './extensions/kit'
+export { InkFlip, flipKey, type FlipOptions } from './extensions/flip'
+export { InkTyping, typingKey, insertedRanges, type TypingOptions } from './extensions/typing'
