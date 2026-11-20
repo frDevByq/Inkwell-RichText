@@ -1,4 +1,12 @@
-import { type ColorScheme, Inkwell, type InkwellHandle, type MotionPreset, Pressable } from '@inkwell/react'
+import {
+  type ColorScheme,
+  type ContextMenuContext,
+  type InkContextMenuItem,
+  Inkwell,
+  type InkwellHandle,
+  type MotionPreset,
+  Pressable,
+} from '@inkwell/react'
 import { LayoutGroup, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { seed } from './seed'
@@ -36,6 +44,36 @@ function Segmented<T extends string>({
   )
 }
 
+/** 右键菜单扩展示例：在默认项后追加「插入」分组 */
+const contextMenu = (defaults: InkContextMenuItem[], ctx: ContextMenuContext): InkContextMenuItem[] => [
+  ...defaults,
+  {
+    id: 'insert',
+    title: '插入',
+    icon: '+',
+    group: 'custom',
+    hidden: () => !ctx.editor.isEditable,
+    children: [
+      {
+        id: 'date',
+        title: '今天的日期',
+        icon: '◷',
+        run: ({ editor }) => {
+          editor.chain().focus().insertContent(new Date().toLocaleDateString('zh-CN')).run()
+        },
+      },
+      {
+        id: 'hr',
+        title: '分割线',
+        icon: '—',
+        run: ({ editor }) => {
+          editor.chain().focus().setHorizontalRule().run()
+        },
+      },
+    ],
+  },
+]
+
 export function App() {
   const [scheme, setScheme] = useState<ColorScheme>('light')
   const [preset, setPreset] = useState<MotionPreset>('gentle')
@@ -54,6 +92,7 @@ export function App() {
       colorScheme={scheme}
       motion={{ preset, timeScale }}
       autofocus="end"
+      contextMenu={contextMenu}
     >
       <header className="bar">
         <div className="mark">

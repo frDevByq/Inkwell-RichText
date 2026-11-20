@@ -8,12 +8,21 @@ export { Root as InkwellRoot, type InkwellRootProps, type InkwellHandle } from '
 export { Content as InkwellContent, type InkwellContentProps } from './Content'
 export { SlashMenu } from './slash/SlashMenu'
 export type { InkSlashCommand, SlashMenuState } from './slash/store'
+export { ContextMenu } from './menu/ContextMenu'
+export { defaultContextMenuItems, formatShortcut } from './menu/items'
+export type {
+  ContextMenuContext,
+  ContextMenuState,
+  InkContextMenuItem,
+  ResolvedMenuItem,
+} from './menu/store'
 export { Ripple, Pressable, type RippleProps, type PressableProps } from './Ripple'
 export {
   useInkwell,
   useInkwellEditor,
   useInkwellMotion,
   useSlashMenu,
+  useContextMenu,
   type InkwellComponents,
   type InkwellContextValue,
 } from './context'

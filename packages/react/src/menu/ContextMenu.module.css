@@ -1,0 +1,100 @@
+.menu {
+  z-index: 60;
+  min-width: 208px;
+  max-width: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  background: var(--ink-paper);
+  color: var(--ink-ink);
+  border-radius: calc(var(--ink-radius) + 2px);
+  box-shadow: var(--ink-shadow), 0 0 0 1px var(--ink-line);
+  font-family: var(--ink-font-body);
+  font-size: 13.5px;
+  line-height: 1.4;
+  scrollbar-width: thin;
+  user-select: none;
+}
+.sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--ink-line);
+}
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.item[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+.highlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink-accent) 10%, transparent);
+}
+.item[data-danger] .highlight {
+  background: color-mix(in srgb, var(--ink-danger, #d4483b) 10%, transparent);
+}
+.icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-ink2);
+  transition: color 0.2s;
+}
+.item[data-active] .icon {
+  color: var(--ink-accent);
+}
+.item[data-danger] :is(.icon, .title) {
+  color: var(--ink-danger, #d4483b);
+}
+.title {
+  position: relative;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trail {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 12px;
+  color: var(--ink-ink3);
+}
+.kbd {
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.chevron {
+  font-size: 15px;
+  line-height: 1;
+  transition: transform 0.2s, color 0.2s;
+}
+.item[aria-expanded='true'] .chevron {
+  color: var(--ink-accent);
+  transform: translateX(2px);
+}
+.check {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

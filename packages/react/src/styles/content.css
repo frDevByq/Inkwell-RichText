@@ -43,6 +43,22 @@
 }
 .ink-custom-caret .ProseMirror { caret-color: transparent; }
 .ink-editor .ProseMirror ::selection { background: color-mix(in srgb, var(--ink-accent) 22%, transparent); }
+.ink-custom-selection .ProseMirror ::selection { background: transparent; }
+
+/* —— 自定义选区（Selection.tsx，逐行色块，弹簧驱动） —— */
+.ink-selection {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ink-selection-line {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink-accent) 20%, transparent);
+  will-change: transform, width;
+}
 
 /* —— 块 —— */
 .ink-editor :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre) { margin: 0; }

@@ -22,6 +22,9 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { type InkwellComponents, InkwellContext, type InkwellContextValue } from './context'
+import { contextMenuExtension } from './menu/extension'
+import { defaultContextMenuItems } from './menu/items'
+import { type ContextMenuContext, ContextMenuStore, type InkContextMenuItem } from './menu/store'
 import { slashExtension } from './slash/extension'
 import { type InkSlashCommand, SlashStore } from './slash/store'
 
@@ -38,6 +41,11 @@ export interface InkwellRootProps {
   /** 追加的 Tiptap 扩展；只在创建时读取 */
   extensions?: Extensions
   slashCommands?: (defaults: InkSlashCommand[]) => InkSlashCommand[]
+  /**
+   * 右键菜单项。函数在每次打开时调用，可按上下文增删；传 false 关闭，恢复浏览器原生菜单。
+   * 按住 Shift 右键始终显示原生菜单。
+   */
+  contextMenu?: false | ((defaults: InkContextMenuItem[], ctx: ContextMenuContext) => InkContextMenuItem[])
   components?: InkwellComponents
   placeholder?: string
   editable?: boolean
@@ -68,6 +76,7 @@ export function Root({
   motion,
   extensions,
   slashCommands,
+  contextMenu,
   components,
   placeholder,
   editable = true,
@@ -97,13 +106,22 @@ export function Root({
   const onUpdateRef = useRef(onUpdate)
   onUpdateRef.current = onUpdate
 
+  const contextMenuRef = useRef(contextMenu)
+  contextMenuRef.current = contextMenu
+
   const [slash] = useState(() => new SlashStore())
+  const [menu] = useState(() => new ContextMenuStore())
 
   const editor = useEditor(
     {
       extensions: [
         ...inkwellKit({ getMotion: () => motionRef.current, placeholder }),
         slashExtension(slash, () => commandsRef.current),
+        contextMenuExtension(menu, () => {
+          const cm = contextMenuRef.current
+          if (cm === false) return null
+          return (ctx) => (cm ? cm(defaultContextMenuItems, ctx) : defaultContextMenuItems)
+        }),
         ...(extensions ?? []),
       ],
       content: defaultContent,
@@ -124,8 +142,8 @@ export function Root({
 
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null)
   const ctx = useMemo<InkwellContextValue>(
-    () => ({ editor, motion: resolved, slash, components: components ?? {}, root: rootEl }),
-    [editor, resolved, slash, components, rootEl],
+    () => ({ editor, motion: resolved, slash, contextMenu: menu, components: components ?? {}, root: rootEl }),
+    [editor, resolved, slash, menu, components, rootEl],
   )
 
   return (

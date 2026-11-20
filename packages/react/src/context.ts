@@ -1,16 +1,20 @@
 import type { ResolvedMotion } from '@inkwell/core'
 import type { Editor } from '@tiptap/core'
 import { type ComponentType, createContext, useContext, useSyncExternalStore } from 'react'
+import type { ContextMenuStore } from './menu/store'
 import type { SlashStore } from './slash/store'
 
 export interface InkwellComponents {
   SlashMenu?: ComponentType | null
+  /** 替换右键菜单；传 null 不渲染（事件仍被接管，需关闭请用 Root 的 contextMenu={false}） */
+  ContextMenu?: ComponentType | null
 }
 
 export interface InkwellContextValue {
   editor: Editor
   motion: ResolvedMotion
   slash: SlashStore
+  contextMenu: ContextMenuStore
   components: InkwellComponents
   /** 主题根节点，浮层 portal 到这里以继承 CSS 变量 */
   root: HTMLElement | null
@@ -36,5 +40,19 @@ export function useSlashMenu() {
     select: (i?: number) => slash.select(i),
     highlight: (i: number) => slash.highlight(i),
     close: () => slash.close(),
+  }
+}
+
+/** 右键菜单状态与操作，用于替换默认菜单 */
+export function useContextMenu() {
+  const { contextMenu } = useInkwell()
+  const state = useSyncExternalStore(contextMenu.subscribe, contextMenu.get, contextMenu.get)
+  return {
+    ...state,
+    /** 第 level 层的菜单项 */
+    list: (level: number) => contextMenu.list(level, state),
+    hover: (level: number, index: number) => contextMenu.hover(level, index),
+    activate: (level: number, index: number) => contextMenu.activate(level, index),
+    close: () => contextMenu.close(),
   }
 }
