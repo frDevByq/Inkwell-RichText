@@ -18,6 +18,8 @@ const closed: SlashMenuState = { open: false, query: '', items: [], index: 0, re
 export class SlashStore {
   state: SlashMenuState = closed
   recent: string[] = []
+  /** Esc 主动关闭时调用（扩展用它撤防，保证同一个 `/` 不会再次打开菜单） */
+  onDismiss: (() => void) | null = null
   private pick: ((c: InkSlashCommand) => void) | null = null
   private listeners = new Set<() => void>()
 
@@ -64,7 +66,11 @@ export class SlashStore {
       this.select()
       return true
     }
-    if (e.key === 'Escape') return this.close(), true
+    if (e.key === 'Escape') {
+      this.close()
+      this.onDismiss?.()
+      return true
+    }
     return false
   }
 }

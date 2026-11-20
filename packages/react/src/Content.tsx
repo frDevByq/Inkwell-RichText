@@ -22,7 +22,7 @@ export function Content({ className, style, nativeCaret = false, caretShape = 'b
   const cls = ['ink-content', !nativeCaret && 'ink-custom-caret', className].filter(Boolean).join(' ')
 
   return (
-    <div ref={setHost} className={cls} style={style}>
+    <div ref={setHost} className={cls} style={style} data-caret-shape={nativeCaret ? undefined : caretShape}>
       <EditorContent editor={editor} className="ink-editor" />
       {host && !nativeCaret && <Caret host={host} shape={caretShape} />}
       {host && motion.enabled && motion.typing.composition && <CompositionMirror host={host} />}

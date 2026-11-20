@@ -126,6 +126,13 @@
   color: var(--ink-ink3);
   pointer-events: none;
 }
+/* 方块光标在空行开头时占 0.6em（与 Caret 的行尾估算一致），占位文字让开 */
+.ink-content[data-caret-shape='block'] .ProseMirror-focused .is-empty::before {
+  margin-left: calc(0.6em + 3px);
+}
+.ink-root[data-ink-motion='on'] .ink-editor .is-empty::before {
+  transition: margin-left 0.25s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
 
 /* —— 输入动画（InkTyping 的 Decoration） —— */
 .ink-typed {
