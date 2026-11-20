@@ -8,7 +8,8 @@ export type CaretShape = 'pin' | 'bar'
 /**
  * 自定义光标：原生光标透明，覆盖层按 coordsAtPos 弹簧跟随。
  * 每帧重新测量目标，所以块在做 FLIP 动画、滚动、缩放时光标也能贴住文字。
- * 纵向速度越大竖线越长（只改高度，不用 scaleY，两端圆点始终是正圆）；停顿后呼吸闪烁。
+ * 纵向速度越大竖线越长（只改高度，不用 scaleY，两端圆点始终是正圆）。
+ * 停顿后进入「合拢」待机动画：竖线向中心收拢、两端圆点相向靠拢合成一颗墨点，再弹性张开（见 content.css）。
  */
 export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: CaretShape }) {
   const { editor, motion } = useInkwell()
@@ -77,6 +78,7 @@ export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: Care
         const stretch = m.enabled ? 1 + Math.min(Math.abs(sy.v) / 2400, 0.35) : 1
         const h = sh.x * stretch
         el.style.height = `${h}px`
+        el.style.setProperty('--h', `${h}px`)
         el.style.transform = `translate3d(${sx.x}px, ${sy.x - (h - sh.x) / 2}px, 0)`
         el.setAttribute('data-visible', '')
       }
@@ -115,5 +117,11 @@ export function Caret({ host, shape = 'pin' }: { host: HTMLElement; shape?: Care
     }
   }, [editor, host])
 
-  return <div ref={ref} className="ink-caret" data-shape={shape} aria-hidden />
+  return (
+    <div ref={ref} className="ink-caret" data-shape={shape} aria-hidden>
+      <span className="ink-caret-line" />
+      <span className="ink-caret-dot ink-caret-dot-top" />
+      <span className="ink-caret-dot ink-caret-dot-bottom" />
+    </div>
+  )
 }
