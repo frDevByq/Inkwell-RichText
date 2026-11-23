@@ -58,7 +58,9 @@ body { min-height: 100vh; }
 
 .page { padding: 72px 28px 0; }
 
-.page { position: relative; }
+.page { position: relative; transition: padding-right 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+/* 源码面板打开时给正文让位 */
+.page[data-source] { padding-right: calc(min(380px, 40vw) + 48px); }
 .side {
   position: fixed;
   top: 96px;
@@ -75,10 +77,10 @@ body { min-height: 100vh; }
   top: 96px;
   right: 28px;
   bottom: 28px;
-  width: min(380px, calc(50% - var(--ink-measure) / 2 - 56px));
-  min-width: 260px;
+  width: min(380px, 40vw);
   overflow: auto;
   padding-left: 20px;
+  background: var(--ink-paper);
   border-left: 1px solid var(--ink-line);
 }
 .source pre {

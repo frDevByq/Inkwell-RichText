@@ -204,7 +204,7 @@ export function App() {
           </label>
         </div>
       </header>
-      <main className="page">
+      <main className="page" data-source={source !== 'off' || undefined}>
         <aside className="side">
           <Inkwell.Outline />
         </aside>
