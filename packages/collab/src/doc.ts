@@ -164,7 +164,14 @@ export class InkwellDoc {
         console.error('[inkwell] 读取持久化数据失败', e)
         return null
       })
-      if (data && !this.destroyed) Y.applyUpdate(this.ydoc, data, PERSISTENCE_ORIGIN)
+      if (data && !this.destroyed) {
+        this.ydoc.transact(() => {
+          // 载入前编辑器可能已写入一个空的占位段落：有持久化内容时去掉它，避免文首多出空行
+          const kids = this.fragment.toArray()
+          if (kids.length && kids.every((c) => c instanceof Y.XmlElement && c.length === 0)) this.fragment.delete(0, kids.length)
+          Y.applyUpdate(this.ydoc, data, PERSISTENCE_ORIGIN)
+        }, PERSISTENCE_ORIGIN)
+      }
       const save = (u: Uint8Array, origin: unknown) => {
         if (origin !== PERSISTENCE_ORIGIN) persistence.save(id, u).catch((e) => console.error('[inkwell] 保存失败', e))
       }
@@ -289,8 +296,8 @@ export class InkwellDoc {
         const hash = String(hashString(this.fragment.toString()))
         const last = arr.length ? arr.get(arr.length - 1) : null
         if (last && last.hash === hash) {
-          // 内容没变：手动命名覆盖到最近的自动版本上
-          if (!label || !last.auto) return null
+          // 内容没变：手动命名的保存覆盖到最近的自动版本上；自动创建则不重复留版本
+          if (auto || !label || !last.auto) return null
           const named = { ...last, label, auto: false }
           this.ydoc.transact(() => {
             arr.delete(arr.length - 1)

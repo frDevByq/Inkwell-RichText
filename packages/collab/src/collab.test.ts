@@ -6,6 +6,7 @@ import * as Y from 'yjs'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   authorSegments,
+  broadcastChannelTransport,
   createInkwellDoc,
   diffBlocks,
   indexedDBPersistence,
@@ -99,6 +100,49 @@ describe('InkwellDoc', () => {
     await tick()
     const id = editor.state.doc.firstChild!.attrs.id as string
     expect(doc.blockMeta(id)?.createdBy).toBe('u_me')
+  })
+})
+
+describe('传输与载入', () => {
+  it('BroadcastChannel：新标签页连接前的本地修改也会补给已有标签页', async () => {
+    const id = `bc_${Math.random()}`
+    const a = newDoc(id, { transports: [broadcastChannelTransport()] })
+    await a.whenLoaded
+    a.fragment.insert(0, [new Y.XmlElement('paragraph')])
+    const b = newDoc(id, { transports: [broadcastChannelTransport()] })
+    // 连接前的修改
+    const text = new Y.XmlText('来自 B')
+    const p = new Y.XmlElement('paragraph')
+    p.insert(0, [text])
+    b.fragment.insert(0, [p])
+    await b.whenLoaded
+    await tick(50)
+    expect(a.fragment.toString()).toBe(b.fragment.toString())
+    expect(a.fragment.toString()).toContain('来自 B')
+    // 之后依赖它的增量修改也能应用
+    text.insert(text.length, '！')
+    await tick(50)
+    expect(a.fragment.toString()).toContain('来自 B！')
+  })
+
+  it('载入前写入的空占位段落在有持久化内容时被去掉', async () => {
+    const p = memoryPersistence()
+    const a = newDoc('ph', { persistence: p })
+    await a.seed(markdownToJSON('已有内容', base), schema)
+    a.destroy()
+    const b = newDoc('ph', { persistence: p })
+    b.fragment.insert(0, [new Y.XmlElement('paragraph')])
+    await b.whenLoaded
+    expect(b.fragment.length).toBe(1)
+    expect(b.fragment.toString()).toContain('已有内容')
+  })
+
+  it('内容没变时自动版本不重复、也不改写已有版本', async () => {
+    const doc = newDoc()
+    await doc.seed(markdownToJSON('内容', base), schema)
+    const first = doc.versions.create({ auto: true, label: '初始版本' })!
+    expect(doc.versions.create({ auto: true, label: 'Agent 修改前', by: 'a' })).toBeNull()
+    expect(doc.versions.list()).toEqual([first])
   })
 })
 

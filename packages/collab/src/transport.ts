@@ -14,14 +14,15 @@ export interface Transport {
 }
 
 type Message =
-  | { t: 'sv'; from: number; sv: Uint8Array }
+  | { t: 'sv'; from: number; to?: number; sv: Uint8Array }
   | { t: 'update'; from: number; to?: number; u: Uint8Array }
   | { t: 'aw'; from: number; u: Uint8Array }
   | { t: 'aw?'; from: number }
 
 /**
  * 同源多标签页：BroadcastChannel。
- * 连上时广播状态向量，其他标签页回复缺失的 update；之后增量广播。awareness 同理。
+ * 连上时广播状态向量，其他标签页回复缺失的 update，并回送自己的状态向量，
+ * 让新标签页把连接前的本地修改也补给它们（双向同步）；之后增量广播。awareness 同理。
  */
 export function broadcastChannelTransport({ prefix = 'inkwell' }: { prefix?: string } = {}): Transport {
   return {
@@ -37,7 +38,10 @@ export function broadcastChannelTransport({ prefix = 'inkwell' }: { prefix?: str
         if (m.from === me) return
         switch (m.t) {
           case 'sv':
+            if (m.to != null && m.to !== me) break
             post({ t: 'update', from: me, to: m.from, u: Y.encodeStateAsUpdate(doc, m.sv) })
+            // 广播的握手：回送状态向量，对方补发我们缺的部分（定向的不再回送，避免往复）
+            if (m.to == null) post({ t: 'sv', from: me, to: m.from, sv: Y.encodeStateVector(doc) })
             break
           case 'update':
             if (m.to == null || m.to === me) Y.applyUpdate(doc, m.u, origin)

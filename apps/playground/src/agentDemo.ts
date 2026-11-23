@@ -12,8 +12,9 @@ function blocksOf(agent: AgentPeer): { id: string; text: string }[] {
   const out: { id: string; text: string }[] = []
   const lines = agent.read().split('\n')
   for (let i = 0; i < lines.length; i++) {
-    const m = /^<!-- @(b_[0-9a-z]+) -->$/.exec(lines[i]!)
-    if (m) out.push({ id: m[1]!, text: lines[i + 1] ?? '' })
+    // 引用 / Callout 里的块：注释行带 `> ` 前缀，正文行同样去掉前缀
+    const m = /^(?:> )*<!-- @(b_[0-9a-z]+) -->$/.exec(lines[i]!)
+    if (m) out.push({ id: m[1]!, text: (lines[i + 1] ?? '').replace(/^(?:> ?)+/, '') })
   }
   return out
 }
@@ -52,7 +53,7 @@ export async function polish(agent: AgentPeer, log: (s: string) => void) {
   const blocks = blocksOf(agent)
   const edits: [RegExp, string, string][] = [
     [/^临池学书/, '临池学书，池水尽墨。', '临池学书，池水尽墨——'],
-    [/^> 所有变化都有弹簧动画/, '所有变化都有弹簧动画', '每一处变化都有弹簧动画'],
+    [/^所有变化都有弹簧动画/, '所有变化都有弹簧动画', '每一处变化都有弹簧动画'],
     [/^下面的进度条/, '自定义块', '自定义元素'],
   ]
   for (const [match, find, replace] of edits) {
