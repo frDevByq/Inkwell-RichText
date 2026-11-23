@@ -138,7 +138,12 @@ export function createBlocksFor(host: BlocksHost): BlocksApi {
   /** after 目标 → 插入位置 */
   const insertPos = (tr: Transaction, after: BlockId | 'start' | 'end') => {
     if (after === 'start') return 0
-    if (after === 'end') return tr.doc.content.size
+    if (after === 'end') {
+      // 末尾的空段落是编辑器补的（TrailingNode）：插到它前面，免得正文中间多出空行
+      const last = tr.doc.lastChild
+      const trailing = tr.doc.childCount > 1 && last?.type.name === 'paragraph' && last.content.size === 0
+      return tr.doc.content.size - (trailing ? last.nodeSize : 0)
+    }
     const { node, pos } = locate(tr, after)
     return pos + node.nodeSize
   }

@@ -79,6 +79,10 @@ export const BlockIdExtension = Extension.create<BlockIdOptions>({
      * 用逆映射找到原位置上的旧块，若它的 ID 在新文档里已不存在就沿用。
      */
     const assign = (state: EditorState, old?: PMNode, mapping?: Mapping) => {
+      // 空文档的占位段落不编号：协作模式下这次修改会被写进 Y 文档，让它「非空」，
+      // 挡住随后到达的持久化内容 / 初始内容，并触发一次无意义的自动版本
+      const { doc } = state
+      if (doc.childCount === 1 && doc.firstChild!.isTextblock && doc.firstChild!.content.size === 0) return null
       const present = new Set<string>()
       state.doc.descendants((node) => {
         const id = hasId(node) ? (node.attrs[attribute] as string | null) : null
@@ -124,12 +128,9 @@ export const BlockIdExtension = Extension.create<BlockIdOptions>({
           return assign(state, oldState.doc, mapping)
         },
         view: (view) => {
-          // 初始内容在插件安装前就已存在，补一次。
-          // 空文档的占位段落不编号：协作模式下这次写入会让 Y 文档「非空」，挡住随后到达的初始内容
+          // 初始内容在插件安装前就已存在，补一次
           queueMicrotask(() => {
             if (view.isDestroyed) return
-            const { doc } = view.state
-            if (doc.childCount === 1 && doc.firstChild!.isTextblock && doc.firstChild!.content.size === 0) return
             const tr = assign(view.state)
             if (tr) view.dispatch(tr)
           })

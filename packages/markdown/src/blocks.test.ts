@@ -33,6 +33,16 @@ const topIds = (e: Editor) => {
 const text = (e: Editor) => getMarkdown(e)
 
 describe('blocks API', () => {
+  it("after: 'end' 插到编辑器补的末尾空段落之前", async () => {
+    const { editor, blocks } = await setup('# 标题')
+    // TrailingNode 在末尾标题后补了一个空段落
+    expect(editor.state.doc.lastChild?.type.name).toBe('paragraph')
+    blocks.apply([{ op: 'insert', after: 'end', markdown: '追加' }])
+    const types: string[] = []
+    editor.state.doc.forEach((n) => types.push(`${n.type.name}:${n.textContent}`))
+    expect(types).toEqual(['heading:标题', 'paragraph:追加', 'paragraph:'])
+  })
+
   it('read 带 ID，get 取单块', async () => {
     const { editor, blocks } = await setup('# 标题\n\n段落\n\n- 一\n- 二\n')
     const [h, , list] = topIds(editor)

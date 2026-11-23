@@ -93,6 +93,19 @@ describe('InkwellDoc', () => {
     expect(b.fragment.toString()).toContain('持久化')
   })
 
+  it('编辑器挂载到空文档时不写入占位段落、不触发自动版本', async () => {
+    const doc = newDoc('empty', { autoVersion: { interval: 1 } })
+    await mount(doc)
+    await tick(10)
+    expect(doc.fragment.length).toBe(0)
+    let dirty = false
+    doc.fragment.observeDeep((_e, tr) => {
+      if (tr.local) dirty = true
+    })
+    await tick(10)
+    expect(dirty).toBe(false)
+  })
+
   it('本地编辑记录块作者', async () => {
     const doc = newDoc()
     const editor = await mount(doc)
