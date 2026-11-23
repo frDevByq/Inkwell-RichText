@@ -11,6 +11,7 @@ let loading: Promise<MermaidApi> | null = null
 const loadMermaid = () => (loading ??= import('mermaid').then((m) => m.default))
 
 let lastTheme = ''
+let seq = 0
 let queue: Promise<unknown> = Promise.resolve()
 
 /** mermaid.render 共享全局状态，串行执行 */
@@ -21,8 +22,14 @@ function render(code: string, id: string, theme: 'neutral' | 'dark'): Promise<st
       mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'strict', fontFamily: 'inherit' })
       lastTheme = theme
     }
-    const { svg } = await mermaid.render(id, code)
-    return svg
+    // 每次用新 id：mermaid.render 会先删除页面上同 id 的元素（也就是正在显示的上一张图）
+    const rid = `${id}-${++seq}`
+    try {
+      const { svg } = await mermaid.render(rid, code)
+      return svg
+    } finally {
+      document.getElementById(`d${rid}`)?.remove()
+    }
   })
   queue = job.catch(() => {})
   return job
@@ -72,8 +79,6 @@ export const Mermaid = defineBlock({
           (e: unknown) => {
             if (!alive) return
             setError(e instanceof Error ? e.message : String(e))
-            // 出错时保留上一次成功的图
-            document.getElementById(`d${id}`)?.remove()
           },
         )
       }, 240)
@@ -88,13 +93,18 @@ export const Mermaid = defineBlock({
       <div className={s.diagram} data-editing={editing || undefined} contentEditable={false}>
         <div
           className={s.diagramView}
-          onClick={() => editable && selectNode(editor, getPos)}
+          data-ink-interactive=""
+          onMouseDown={(e) => {
+            if (!editable) return
+            e.preventDefault()
+            selectNode(editor, getPos)
+          }}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
         {!svg && <div className={s.placeholder}>{error ? '图表语法有误' : code ? '渲染中…' : '输入 Mermaid 源码'}</div>}
         <SourcePanel
           open={editing}
-          autoFocus={!code}
+          autoFocus={!code || selected}
           value={code}
           label="Mermaid 源码"
           placeholder={'flowchart LR\n  A --> B'}

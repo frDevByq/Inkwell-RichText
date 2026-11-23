@@ -1,6 +1,6 @@
 import { InputRule } from '@tiptap/core'
 import katex from 'katex'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { defineBlock, defineInline } from '../define'
 import s from './elements.module.css'
 import { svgIcon } from './icon'
@@ -37,7 +37,12 @@ export const MathBlock = defineBlock({
         <div
           className={s.mathView}
           data-empty={!latex || undefined}
-          onClick={() => editable && selectNode(editor, getPos)}
+          data-ink-interactive=""
+          onMouseDown={(e) => {
+            if (!editable) return
+            e.preventDefault()
+            selectNode(editor, getPos)
+          }}
           // biome-ignore lint: KaTeX 输出
           dangerouslySetInnerHTML={{ __html: latex ? html : '' }}
         />
@@ -83,13 +88,29 @@ export const MathInline = defineInline({
     const latex = attrs.latex
     const { html, error } = useMemo(() => renderMath(latex || '\\square', false), [latex])
     const editing = editable && selected
+    const input = useRef<HTMLInputElement | null>(null)
+    // 点击触发选中时，mousedown 的默认行为会把焦点还给编辑器：等一帧再聚焦
+    useEffect(() => {
+      if (!editing) return
+      const id = requestAnimationFrame(() => input.current?.focus({ preventScroll: true }))
+      return () => cancelAnimationFrame(id)
+    }, [editing])
     return (
       <span className={s.mathInline} data-editing={editing || undefined} data-error={error ? '' : undefined} title={error ?? undefined}>
-        <span dangerouslySetInnerHTML={{ __html: html }} />
+        <span
+          data-ink-interactive=""
+          onMouseDown={(e) => {
+            if (!editable) return
+            // 自己处理点击：交给 PM 的话它会在 mouseup 时把焦点抢回编辑器
+            e.preventDefault()
+            selectNode(editor, getPos)
+          }}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
         {editing && (
           <input
+            ref={input}
             className={s.mathInput}
-            autoFocus
             value={latex}
             size={Math.max(4, latex.length + 1)}
             spellCheck={false}

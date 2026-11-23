@@ -32,6 +32,9 @@ function blockAt(editor: Editor, y: number): Target | null {
 
 /** 手柄与块首行垂直居中 */
 function firstLineCenter(dom: HTMLElement): number {
+  // 自定义元素里有可编辑区域（Callout 等）：对齐其中第一个文本块的首行
+  const inner = dom.classList.contains('ink-el-host') ? dom.querySelector<HTMLElement>('.ink-editable > *') : null
+  if (inner) return inner.getBoundingClientRect().top - dom.getBoundingClientRect().top + firstLineCenter(inner)
   const cs = getComputedStyle(dom)
   const lh = parseFloat(cs.lineHeight)
   const pt = parseFloat(cs.paddingTop) || 0
@@ -49,11 +52,14 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
   const { editor, motion: m, contextMenu, blockMenu } = useInkwell()
   const [target, setTarget] = useState<Target | null>(null)
   const [visible, setVisible] = useState(false)
+  const visibleRef = useRef(false)
+  visibleRef.current = visible
   const y = useMotionValue(0)
   const placed = useRef(false)
   const targetRef = useRef<Target | null>(null)
   targetRef.current = target
   const dragging = useRef(false)
+  const self = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     let frame = 0
@@ -61,6 +67,9 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
     const update = () => {
       frame = 0
       if (!last || dragging.current) return
+      // 指针在手柄上：锁定当前目标，不按手柄所在高度重新命中
+      const hr = self.current?.getBoundingClientRect()
+      if (hr && visibleRef.current && last.x >= hr.left - 4 && last.x <= hr.right + 4 && last.y >= hr.top - 4 && last.y <= hr.bottom + 4) return
       const r = host.getBoundingClientRect()
       const inside = last.x >= r.left - GUTTER && last.x <= r.right && last.y >= r.top && last.y <= r.bottom
       if (!inside || !editor.isEditable || contextMenu.state.open) {
@@ -192,6 +201,7 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
 
   return (
     <motion.div
+      ref={self}
       className={s.handle}
       style={{ y }}
       initial={false}

@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { AnimatePresence, motion } from 'motion/react'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useInkwell } from '../context'
 import s from './elements.module.css'
 
@@ -32,8 +32,18 @@ export function SourcePanel({ open, value, onChange, onDone, placeholder, label,
     el.style.height = `${el.scrollHeight}px`
   }, [value, open])
 
-  useLayoutEffect(() => {
-    if (open && autoFocus) ref.current?.focus({ preventScroll: true })
+  // NodeView 首次渲染时 DOM 可能还没插进文档，focus() 无效：等到下一帧再聚焦
+  useEffect(() => {
+    if (!open || !autoFocus) return
+    let tries = 0
+    let id = 0
+    const tick = () => {
+      const el = ref.current
+      if (el?.isConnected) el.focus({ preventScroll: true })
+      else if (tries++ < 5) id = requestAnimationFrame(tick)
+    }
+    id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(id)
   }, [open, autoFocus])
 
   return (
@@ -93,6 +103,9 @@ export function exitNode(editor: Editor, getPos: () => number | undefined) {
   const after = pos + node.nodeSize
   const { state } = editor
   const sel = after <= state.doc.content.size ? TextSelection.near(state.doc.resolve(after)) : TextSelection.atEnd(state.doc)
+  // 焦点还在节点内的输入框上时 view.focus() 会认为编辑器已有焦点而跳过，先让它失焦
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active !== editor.view.dom && editor.view.dom.contains(active)) active.blur()
   editor.view.dispatch(state.tr.setSelection(sel).scrollIntoView())
   editor.view.focus()
 }
