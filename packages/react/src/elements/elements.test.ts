@@ -40,6 +40,35 @@ describe('内置元素', () => {
     editor.destroy()
   })
 
+  it('行内公式：选中展开为 $…$ 源码，光标离开收回；改坏的源码保留为文本', () => {
+    const editor = new Editor({
+      extensions: [StarterKit, ...defaultElements],
+      content: '<p>a <span data-ink-inline="mathInline" data-latex="x^2"></span> b</p>',
+    })
+    const count = () => {
+      let n = 0
+      editor.state.doc.descendants((x) => {
+        if (x.type.name === 'mathInline') n++
+      })
+      return n
+    }
+    editor.commands.setNodeSelection(3)
+    expect(editor.state.doc.textContent).toBe('a $x^2$ b')
+    expect(editor.state.selection.from).toBe(4)
+    editor.commands.insertContentAt(7, '+1')
+    editor.commands.setTextSelection(1)
+    expect(count()).toBe(1)
+    expect(editor.state.doc.firstChild!.child(1).attrs.latex).toBe('x^2+1')
+    // 删掉结尾的 $ 后离开：不再匹配，保持文本
+    editor.commands.setNodeSelection(3)
+    const end = 3 + '$x^2+1$'.length
+    editor.commands.deleteRange({ from: end - 1, to: end })
+    editor.commands.setTextSelection(1)
+    expect(count()).toBe(0)
+    expect(editor.state.doc.textContent).toBe('a $x^2+1 b')
+    editor.destroy()
+  })
+
   it('renderMath 输出 MathML，语法错误返回提示', () => {
     expect(renderMath('x^2', false).html).toContain('<math')
     expect(renderMath('\\frac{', true).error).toBeTruthy()

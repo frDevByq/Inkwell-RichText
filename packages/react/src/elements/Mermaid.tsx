@@ -104,7 +104,7 @@ export const Mermaid = defineBlock({
         {!svg && <div className={s.placeholder}>{error ? '图表语法有误' : code ? '渲染中…' : '输入 Mermaid 源码'}</div>}
         <SourcePanel
           open={editing}
-          autoFocus={!code || selected}
+          autoFocus={!code}
           value={code}
           label="Mermaid 源码"
           placeholder={'flowchart LR\n  A --> B'}

@@ -8,6 +8,7 @@ import { TableKit } from '@tiptap/extension-table'
 import StarterKit from '@tiptap/starter-kit'
 import { common, createLowlight } from 'lowlight'
 import type { ResolvedMotion } from '../motion'
+import { InkAtomSelection } from './atomSelection'
 import { BlockIdExtension } from './blockId'
 import { InkCodeBlock } from './codeBlock'
 import { InkFlip } from './flip'
@@ -51,6 +52,7 @@ export function inkwellKit({
     TableKit.configure({ table: { resizable: true, cellMinWidth: 64, lastColumnResizable: false } }),
     Placeholder.configure({ placeholder, includeChildren: false }),
     BlockIdExtension,
+    InkAtomSelection,
     InkFlip.configure({ getMotion }),
     InkTyping.configure({ getMotion }),
   ]

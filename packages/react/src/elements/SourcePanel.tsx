@@ -61,6 +61,7 @@ export function SourcePanel({ open, value, onChange, onDone, placeholder, label,
               ref={ref}
               className={s.textarea}
               data-mono={mono || undefined}
+              data-ink-enter=""
               value={value}
               rows={1}
               spellCheck={false}
@@ -110,9 +111,12 @@ export function exitNode(editor: Editor, getPos: () => number | undefined) {
   editor.view.focus()
 }
 
-/** 选中节点（点击渲染结果进入编辑） */
+/** 选中节点（点击渲染结果）：焦点留在编辑器里，Backspace / 复制 / 方向键作用于该节点，Enter 进入源码编辑 */
 export function selectNode(editor: Editor, getPos: () => number | undefined) {
   const pos = getPos()
   if (pos == null) return
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active !== editor.view.dom && editor.view.dom.contains(active)) active.blur()
+  editor.view.focus()
   editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)))
 }

@@ -392,3 +392,56 @@
 }
 .ink-editor span.ink-el-host { display: inline; }
 .ink-editor span.ink-el-host math { vertical-align: baseline; }
+
+/* —— 范围选区内的原子节点（InkAtomSelection） —— */
+.ink-editor .ink-atom-in-selection { position: relative; }
+.ink-editor .ink-atom-in-selection::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ink-radius);
+  background: color-mix(in srgb, var(--ink-accent) 20%, transparent);
+  pointer-events: none;
+  animation: ink-atom-sel-in 0.18s ease-out;
+}
+.ink-editor span.ink-atom-in-selection::after { border-radius: 4px; }
+.ink-editor hr.ink-atom-in-selection { border-top-color: var(--ink-accent); }
+.ink-editor hr.ink-atom-in-selection::after { display: none; }
+@keyframes ink-atom-sel-in { from { opacity: 0; } }
+.ink-root[data-ink-motion='off'] .ink-editor .ink-atom-in-selection::after { animation: none; }
+
+/* —— 行内公式源码态（$…$ 文本 + 下方实时预览） —— */
+.ink-math-raw {
+  padding: 0.1em 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink-accent) 9%, transparent);
+  color: var(--ink-accent);
+  font-family: var(--ink-font-mono);
+  font-size: 0.9em;
+}
+.ink-math-preview {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  vertical-align: baseline;
+  user-select: none;
+}
+.ink-math-preview-box {
+  position: absolute;
+  right: 0;
+  top: calc(1em + 6px);
+  z-index: 4;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--ink-paper);
+  box-shadow: var(--ink-shadow), 0 0 0 1px var(--ink-line);
+  color: var(--ink-ink);
+  white-space: nowrap;
+  line-height: 1.5;
+  pointer-events: none;
+  animation: ink-math-preview-in 0.2s ease-out;
+}
+.ink-math-preview-box[data-error] { color: light-dark(#c53030, #ff8a80); }
+@keyframes ink-math-preview-in { from { opacity: 0; transform: translateY(-3px); } }
+.ink-root[data-ink-motion='off'] .ink-math-preview-box { animation: none; }
