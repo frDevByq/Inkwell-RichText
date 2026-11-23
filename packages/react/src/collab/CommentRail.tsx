@@ -81,8 +81,9 @@ export function CommentRail({ className, style, gap = 10, reactions = EMOJI }: C
       const pin = Math.max(0, ys.findIndex((x) => x.key === focus))
       for (let i = pin + 1; i < ys.length; i++) t[i] = Math.max(ys[i]!.y, t[i - 1]! + ys[i - 1]!.h + gap)
       for (let i = pin - 1; i >= 0; i--) t[i] = Math.min(ys[i]!.y, t[i + 1]! - ys[i]!.h - gap)
-      // 不越过栏顶
-      for (let i = 0; i < ys.length; i++) t[i] = Math.max(t[i]!, i ? t[i - 1]! + ys[i - 1]!.h + gap : 0)
+      // 前面的卡片可以向上越过栏顶（选中的卡片优先对齐锚点），但不越过页面顶部；实在放不下才整体下移
+      const floor = -Math.max(0, top + window.scrollY)
+      if (t[0]! < floor) for (let i = 0; i < ys.length; i++) t[i] = Math.max(t[i]!, i ? t[i - 1]! + ys[i - 1]!.h + gap : floor)
       ys.forEach((x, i) => out.set(x.key, Math.round(t[i]!)))
     }
     setTops((prev) => (prev.size === out.size && [...out].every(([k, v]) => prev.get(k) === v) ? prev : out))

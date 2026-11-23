@@ -79,6 +79,8 @@ body { min-height: 100vh; }
   overflow-y: auto;
 }
 @media (max-width: 1280px) { .side { display: none; } }
+/* 面板打开时正文左移给批注栏让位，宽度不够就收起大纲，避免重叠 */
+@media (max-width: 1760px) { .page[data-source] .side { display: none; } }
 
 /* —— Markdown 源码面板 —— */
 .source {
