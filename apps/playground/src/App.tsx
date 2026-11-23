@@ -1,4 +1,8 @@
 import {
+  type AgentPeer,
+  broadcastChannelTransport,
+  createInkwellDoc,
+  indexedDBPersistence,
   type ColorScheme,
   type ContextMenuContext,
   type InkCodeBlockOptions,
@@ -11,8 +15,32 @@ import {
 } from '@inkwell/react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { bumpProgress, continueWriting, polish, summarize } from './agentDemo'
 import { ProgressBlock } from './ProgressBlock'
 import { seed } from './seed'
+
+/**
+ * M4：文档存在 Y.Doc 里。IndexedDB 持久化（刷新不丢），BroadcastChannel 同步同源的其他标签页。
+ * 每个标签页一个身份（sessionStorage），多开几个标签页就能看到彼此的光标。
+ */
+const persistence = indexedDBPersistence({ name: 'inkwell-playground' })
+const doc = createInkwellDoc({
+  id: 'playground',
+  persistence,
+  transports: [broadcastChannelTransport()],
+  autoVersion: { interval: 2 * 60_000 },
+})
+
+const NAMES = ['青竹', '远山', '松烟', '砚田', '听雨', '晚晴', '寒江']
+const me = (() => {
+  const saved = sessionStorage.getItem('inkwell-user')
+  if (saved) return JSON.parse(saved) as { id: string; name: string }
+  const u = { id: `u_${Math.random().toString(36).slice(2, 8)}`, name: NAMES[Math.floor(Math.random() * NAMES.length)]! }
+  sessionStorage.setItem('inkwell-user', JSON.stringify(u))
+  return u
+})()
+
+type Panel = 'off' | 'md' | 'ids' | 'versions' | 'agent'
 
 function Segmented<T extends string>({
   value,
@@ -97,7 +125,9 @@ export function App() {
   const [preset, setPreset] = useState<MotionPreset>('gentle')
   const [timeScale, setTimeScale] = useState(1.15)
   const [mode, setMode] = useState<'edit' | 'read'>('edit')
-  const [source, setSource] = useState<'off' | 'md' | 'ids'>('off')
+  const [panel, setPanel] = useState<Panel>('agent')
+  const source = panel === 'md' || panel === 'ids' ? panel : 'off'
+  const [authorView, setAuthorView] = useState(false)
   const [markdown, setMarkdownText] = useState('')
   const ref = useRef<InkwellHandle>(null)
 
@@ -107,6 +137,8 @@ export function App() {
     w.__inkwellManual = ref.current?.manual
     w.__inkwellBlocks = ref.current?.blocks
     w.__inkwellMarkdown = ref.current?.getMarkdown
+    w.__inkwellDoc = doc
+    w.__inkwellAgents = ref.current?.agents
   }, [])
 
   // 源码面板：编辑时按帧刷新
@@ -123,6 +155,9 @@ export function App() {
     <Inkwell.Root
       ref={ref}
       className="app"
+      doc={doc}
+      user={me}
+      authorView={authorView}
       defaultValue={seed}
       onUpdate={refresh}
       colorScheme={scheme}
@@ -141,6 +176,16 @@ export function App() {
           <span className="mark-en">Inkwell · playground</span>
         </div>
         <div className="controls">
+          <Inkwell.Presence />
+          <Segmented
+            label="作者视图"
+            value={authorView ? 'on' : 'off'}
+            onChange={(v) => setAuthorView(v === 'on')}
+            options={[
+              { value: 'off', label: '正文' },
+              { value: 'on', label: '作者' },
+            ]}
+          />
           <Segmented
             label="主题"
             value={themeName}
@@ -181,13 +226,15 @@ export function App() {
             ]}
           />
           <Segmented
-            label="源码"
-            value={source}
-            onChange={setSource}
+            label="面板"
+            value={panel}
+            onChange={setPanel}
             options={[
               { value: 'off', label: '关' },
+              { value: 'agent', label: 'Agent' },
+              { value: 'versions', label: '版本' },
               { value: 'md', label: 'MD' },
-              { value: 'ids', label: '带 ID' },
+              { value: 'ids', label: 'ID' },
             ]}
           />
           <label className="scale">
@@ -204,26 +251,87 @@ export function App() {
           </label>
         </div>
       </header>
-      <main className="page" data-source={source !== 'off' || undefined}>
+      <main className="page" data-source={panel !== 'off' || undefined}>
         <aside className="side">
           <Inkwell.Outline />
         </aside>
         <Inkwell.Content />
-        <AnimatePresence>
-          {source !== 'off' && (
+        <AnimatePresence mode="wait">
+          {panel !== 'off' && (
             <motion.aside
-              key="source"
+              key={source !== 'off' ? 'source' : panel}
               className="source"
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 24 }}
               transition={{ type: 'spring', stiffness: 260, damping: 30 }}
             >
-              <pre>{markdown}</pre>
+              {source !== 'off' && <pre>{markdown}</pre>}
+              {panel === 'versions' && <Inkwell.Versions />}
+              {panel === 'agent' && <AgentPanel handle={ref} />}
             </motion.aside>
           )}
         </AnimatePresence>
       </main>
     </Inkwell.Root>
+  )
+}
+
+/** 模拟 Agent：宿主负责「脑」（这里是写死的脚本），组件库提供「手」（agents.join → AgentPeer） */
+function AgentPanel({ handle }: { handle: React.RefObject<InkwellHandle | null> }) {
+  const [agent, setAgent] = useState<AgentPeer | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [log, setLog] = useState<string[]>([])
+  const push = useCallback((line: string) => setLog((l) => [line, ...l].slice(0, 30)), [])
+
+  useEffect(() => {
+    const a = handle.current?.agents.join({ id: 'agent_moxiao', name: '墨小助', color: '#7A5AF8' }) ?? null
+    setAgent(a)
+    return () => a?.leave()
+  }, [handle])
+
+  const run = (fn: (a: AgentPeer, log: (s: string) => void) => Promise<void>) => async () => {
+    if (!agent || busy) return
+    setBusy(true)
+    try {
+      await fn(agent, push)
+    } catch (e) {
+      push(`出错：${(e as Error).message}`)
+    } finally {
+      agent.setCursor(null)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="agent">
+      <p className="agent-intro">
+        「墨小助」是一个进程内 Agent：独立的 Yjs 对等端。下面的按钮用脚本模拟 LLM 的输出，调用的是真实的 <code>agent.stream / apply / setCursor</code>。
+      </p>
+      <div className="agent-actions">
+        <Pressable className="agent-btn" disabled={busy} onClick={run(continueWriting)}>流式续写</Pressable>
+        <Pressable className="agent-btn" disabled={busy} onClick={run(polish)}>润色三处</Pressable>
+        <Pressable className="agent-btn" disabled={busy} onClick={run(summarize)}>插入摘要</Pressable>
+        <Pressable className="agent-btn" disabled={busy} onClick={run(bumpProgress)}>推进进度条</Pressable>
+      </div>
+      <Pressable
+        className="agent-btn agent-reset"
+        onClick={async () => {
+          await persistence.clear?.('playground')
+          location.reload()
+        }}
+      >
+        清空本地数据并重载
+      </Pressable>
+      <ol className="agent-log">
+        <AnimatePresence initial={false}>
+          {log.map((l, i) => (
+            <motion.li key={log.length - i} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
+              {l}
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ol>
+    </div>
   )
 }

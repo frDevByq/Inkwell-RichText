@@ -10,5 +10,5 @@ export {
 } from './markdown'
 export type { ParseResult } from './parse'
 export type { SerializeOptions } from './serialize'
-export { createBlocks, BlockOpError, type BlockOp, type BlocksApi, type ApplyResult, type ApplyOptions } from './blocks'
+export { createBlocks, createBlocksFor, BlockOpError, type BlocksHost, type BlockOp, type BlocksApi, type ApplyResult, type ApplyOptions } from './blocks'
 export { markdownGuide } from './guide'

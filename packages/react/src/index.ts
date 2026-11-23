@@ -2,13 +2,20 @@ import './styles/content.css'
 import { Content } from './Content'
 import { Outline } from './block/Outline'
 import { Root } from './Root'
+import { Presence } from './collab/Presence'
+import { Versions } from './collab/Versions'
 
-export const Inkwell = { Root, Content, Outline }
+export const Inkwell = { Root, Content, Outline, Presence, Versions }
 
 export { Root as InkwellRoot, type InkwellRootProps, type InkwellHandle } from './Root'
 export { Content as InkwellContent, type InkwellContentProps } from './Content'
 export { Outline as InkwellOutline, useOutline, type InkwellOutlineProps, type OutlineItem } from './block/Outline'
 export { BlockHandle } from './block/BlockHandle'
+export { Presence as InkwellPresence, type PresenceProps } from './collab/Presence'
+export { Versions as InkwellVersions, type VersionsProps } from './collab/Versions'
+export { RemoteCarets } from './collab/RemoteCarets'
+export { useInkwellDoc, usePeers, useVersions, useBlockMeta, timeAgo } from './collab/hooks'
+export * from '@inkwell/collab'
 export { defaultBlockMenuItems } from './block/items'
 export { defineBlock, defineInline, defineMark, Editable, useEditable, type DefineBlockSpec, type DefineInlineSpec, type EditableProps, type ElementRenderProps } from './define'
 export * from './elements'
@@ -43,6 +50,7 @@ export {
   useContextMenu,
   type InkwellComponents,
   type InkwellContextValue,
+  type InkwellCollab,
 } from './context'
 export { defaultSlashCommands } from './slash/commands'
 export {

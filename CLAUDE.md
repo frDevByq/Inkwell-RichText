@@ -14,15 +14,16 @@
 ## 工程
 
 - Node ≥ 22（`.nvmrc`；本机默认 v20，执行前 `nvm use` 或把 `~/.nvm/versions/node/v22.*/bin` 放到 PATH 前面）
-- pnpm monorepo：现有 `packages/{core,markdown,react}`、`apps/playground`；`feishu / bridge` 到对应里程碑再建
+- pnpm monorepo：现有 `packages/{core,markdown,collab,react}`、`apps/playground`；`feishu / bridge` 到对应里程碑再建。Yjs 相关全部在 `collab`
 - 编辑内核 Tiptap v3；React 为 peer dependency；工作区内各包 `exports` 直接指向 `src`，发布时由 `publishConfig` 切到 `dist`
 - 构建：tsup 只打 JS，`.d.ts` 由 `tsc -p tsconfig.build.json` 生成（TS 7 没有 compiler API，tsup 的 dts 不可用）
 - 常用命令（在根目录）：`pnpm dev`（playground，端口 5273）/ `pnpm build` / `pnpm test` / `pnpm typecheck`
-- 验证：单测用 vitest；交互和动效用内置浏览器预览 `.claude/launch.json` 里的 `playground`，playground 把编辑器挂在 `window.__inkwell` 上，块 API 在 `window.__inkwellBlocks`
+- 验证：单测用 vitest；交互和动效用内置浏览器预览 `.claude/launch.json` 里的 `playground`，playground 把编辑器挂在 `window.__inkwell` 上，块 API 在 `window.__inkwellBlocks`，协作文档在 `window.__inkwellDoc`，`window.__inkwellAgents.join()` 可在控制台创建 Agent
 
 ## 实现要点
 
 - **不要给 ProseMirror 管理的 DOM 写 style 或属性**：PM 的 MutationObserver 会把它当成外部修改，重绘节点，动画随之丢失。块级动画用原生 `el.animate()`（WAAPI），弹簧曲线用 `springEasing()` 采样成 `linear()`。
+- 协作模式（Root 传 `doc`）下内置 undoRedo 关闭，由 Yjs UndoManager 接管；远端修改的事务带 `y-sync$` meta，以整块替换到达。编辑器挂载时不要往空文档写东西（会挡住初始内容），种子逻辑见 `InkwellDoc.seed`。
 - motion 14 对 transform 的弹簧动画走 WAAPI，inline style 一直是 `none`；检查动画状态要看 `getComputedStyle` 或 `getAnimations()`。
 
 ## 协作约定

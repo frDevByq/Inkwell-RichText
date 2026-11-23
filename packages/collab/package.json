@@ -1,0 +1,39 @@
+{
+  "name": "@inkwell/collab",
+  "version": "0.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@tiptap/starter-kit": "3.34.0",
+    "fake-indexeddb": "^6.2.8"
+  },
+  "dependencies": {
+    "@inkwell/core": "workspace:*",
+    "@inkwell/markdown": "workspace:*",
+    "@tiptap/core": "3.34.0",
+    "@tiptap/extension-collaboration": "^3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/y-tiptap": "^3.3.1",
+    "lib0": "^0.2.120",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  }
+}

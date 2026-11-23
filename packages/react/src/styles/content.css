@@ -450,3 +450,17 @@
 .ink-math-preview-box[data-error] { color: light-dark(#c53030, #ff8a80); }
 @keyframes ink-math-preview-in { from { opacity: 0; transform: translateY(-3px); } }
 .ink-root[data-ink-motion='off'] .ink-math-preview-box { animation: none; }
+
+/* —— 协作：远端写入闪烁、作者视图 —— */
+.ink-flash { animation: ink-flash var(--ink-flash-dur, 1.4s) cubic-bezier(0.3, 0, 0.2, 1) both; border-radius: 2px; }
+@keyframes ink-flash {
+  from { background-color: color-mix(in srgb, var(--ink-flash) 30%, transparent); }
+  to { background-color: transparent; }
+}
+.ink-root[data-ink-motion='off'] .ink-flash { animation: none; }
+.ink-author {
+  background-color: color-mix(in srgb, var(--ink-author) 13%, transparent);
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--ink-author) 45%, transparent);
+  transition: background-color 0.3s;
+}
+.ink-author:hover { background-color: color-mix(in srgb, var(--ink-author) 24%, transparent); }

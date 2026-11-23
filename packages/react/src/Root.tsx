@@ -9,9 +9,18 @@ import {
   type ThemeInput,
   themeToCssVars,
 } from '@inkwell/core'
-import { type BlocksApi, createBlocks, getMarkdown, markdownToJSON, setMarkdown, type ToMarkdownOptions } from '@inkwell/markdown'
+import { type AgentPeer, diffBlocks, InkCollab, type InkUser, type InkwellDoc, joinAgent } from '@inkwell/collab'
+import {
+  type BlocksApi,
+  createBlocks,
+  getMarkdown,
+  markdownOf,
+  markdownToJSON,
+  setMarkdown,
+  type ToMarkdownOptions,
+} from '@inkwell/markdown'
 import { defaultSlashCommands } from './slash/commands'
-import type { Content, Editor, Extensions } from '@tiptap/core'
+import { type Content, type Editor, type Extensions, generateJSON, getSchema, type JSONContent } from '@tiptap/core'
 import { ReactNodeViewRenderer, useEditor } from '@tiptap/react'
 import {
   type CSSProperties,
@@ -26,7 +35,7 @@ import {
 } from 'react'
 import { CodeBlockView } from './code/CodeBlockView'
 import type { InkCodeBlockOptions } from './code/options'
-import { type InkwellComponents, InkwellContext, type InkwellContextValue } from './context'
+import { type InkwellCollab, type InkwellComponents, InkwellContext, type InkwellContextValue } from './context'
 import { defaultBlockMenuItems } from './block/items'
 import { defaultElements } from './elements'
 import { type HostOptions, InkHost } from './host'
@@ -46,9 +55,24 @@ export interface InkwellHandle {
   setMarkdown: (markdown: string) => void
   /** 块级读写 API（与 Agent 共用） */
   blocks: BlocksApi
+  /** 协作文档（传了 doc 时） */
+  doc: InkwellDoc | null
+  /** 进程内 Agent：加入文档成为一个独立的对等端（需要 doc） */
+  agents: { join(user: InkUser): AgentPeer }
+  /** 版本：恢复与差异（需要 doc）；列表、创建见 doc.versions */
+  versions: Pick<InkwellCollab, 'restoreVersion' | 'diffVersion'> | null
 }
 
 export interface InkwellRootProps {
+  /**
+   * 协作文档（createInkwellDoc）。传入后内容存在 Y 文档里：持久化、多标签页、Agent、版本都基于它，
+   * defaultValue / defaultContent 只在文档为空时作为初始内容写入一次。只在创建时读取。
+   */
+  doc?: InkwellDoc
+  /** 当前用户（协作模式下的作者身份、光标颜色） */
+  user?: InkUser
+  /** 作者视图：片段按作者身份色加淡底，悬停显示作者与时间（需要 doc） */
+  authorView?: boolean
   /** 初始内容：Inkwell Markdown。优先于 defaultContent */
   defaultValue?: string
   /** 初始内容：HTML 或 Tiptap JSON */
@@ -96,6 +120,9 @@ function useMedia(query: string): boolean {
 }
 
 export function Root({
+  doc: docProp,
+  user,
+  authorView = false,
   defaultValue,
   defaultContent,
   theme,
@@ -145,6 +172,8 @@ export function Root({
   const [slash] = useState(() => new SlashStore())
   const [menu] = useState(() => new ContextMenuStore())
 
+  const [doc] = useState(() => docProp ?? null)
+
   // 扩展与初始内容只在创建时读取；Markdown 需要先拿到完整扩展列表才能解析
   const [init] = useState(() => {
     const exts: Extensions = [
@@ -152,7 +181,9 @@ export function Root({
         getMotion: () => motionRef.current,
         placeholder,
         codeBlockView: ReactNodeViewRenderer(CodeBlockView),
+        history: !doc,
       }),
+      ...(doc ? [InkCollab.configure({ doc, getMotion: () => motionRef.current })] : []),
       slashExtension(slash, () => commandsRef.current),
       contextMenuExtension(menu, () => {
         const cm = contextMenuRef.current
@@ -163,7 +194,15 @@ export function Root({
       ...(elements ? elements(defaultElements) : defaultElements),
       ...(extensions ?? []),
     ]
-    return { extensions: exts, content: defaultValue != null ? markdownToJSON(defaultValue, exts) : defaultContent }
+    const content = defaultValue != null ? markdownToJSON(defaultValue, exts) : defaultContent
+    if (doc) {
+      // 协作模式：初始内容写进 Y 文档（文档为空时），编辑器内容由 Y 同步而来
+      const json: JSONContent | null =
+        content == null ? null : typeof content === 'string' ? generateJSON(content, exts) : Array.isArray(content) ? { type: 'doc', content } : content
+      if (json) void doc.seed(json, getSchema(exts))
+      return { extensions: exts, content: undefined }
+    }
+    return { extensions: exts, content }
   })
 
   const editor = useEditor(
@@ -192,6 +231,34 @@ export function Root({
     if (editor.isEditable !== editable) editor.setEditable(editable)
   }, [editor, editable])
 
+  const userKey = JSON.stringify(user ?? null)
+  useEffect(() => {
+    if (doc && user) doc.setUser(user)
+  }, [doc, userKey])
+
+  useEffect(() => {
+    if (doc) editor.commands.setAuthorView(authorView)
+  }, [doc, editor, authorView])
+
+  const collab = useMemo<InkwellCollab | null>(() => {
+    if (!doc) return null
+    return {
+      doc,
+      restoreVersion(id) {
+        const node = doc.versions.content(id, editor.schema)
+        if (!node) throw new Error(`找不到版本 ${id}`)
+        doc.versions.create({ auto: true, label: '恢复前' })
+        const { tr } = editor.state
+        tr.replaceWith(0, tr.doc.content.size, node.content.size ? node.content : editor.schema.nodes.paragraph!.create())
+        editor.view.dispatch(tr)
+      },
+      diffVersion(id) {
+        const node = doc.versions.content(id, editor.schema)
+        return node ? diffBlocks(node, editor.state.doc, markdownOf(editor)) : []
+      },
+    }
+  }, [doc, editor])
+
   const blocks = useMemo(() => createBlocks(editor), [editor])
   useImperativeHandle(
     ref,
@@ -201,8 +268,20 @@ export function Root({
       manual: blocks.manual,
       getMarkdown: (options) => getMarkdown(editor, options),
       setMarkdown: (markdown) => setMarkdown(editor, markdown),
+      doc,
+      agents: {
+        join(info) {
+          if (!doc) throw new Error('Agent 需要协作文档：给 Root 传 doc')
+          return joinAgent(doc, info, {
+            schema: editor.schema,
+            markdown: () => markdownOf(editor),
+            elements: () => getElements(editor),
+          })
+        },
+      },
+      versions: collab && { restoreVersion: collab.restoreVersion, diffVersion: collab.diffVersion },
     }),
-    [editor, blocks],
+    [editor, blocks, doc, collab],
   )
 
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null)
@@ -217,8 +296,10 @@ export function Root({
       components: components ?? {},
       codeBlock: codeBlock ?? {},
       root: rootEl,
+      doc,
+      collab,
     }),
-    [editor, resolved, scheme, slash, menu, getBlockMenu, components, codeBlock, rootEl],
+    [editor, resolved, scheme, slash, menu, getBlockMenu, components, codeBlock, rootEl, doc, collab],
   )
 
   return (

@@ -166,6 +166,7 @@ export const InkFlip = Extension.create<FlipOptions>({
               transform: '',
             })
             host.appendChild(ghost)
+            if (typeof ghost.animate !== 'function') return ghost.remove()
             const a = ghost.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(0.98)' }], {
               duration: 180 * m.timeScale,
               easing: 'ease-out',

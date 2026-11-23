@@ -124,9 +124,12 @@ export const BlockIdExtension = Extension.create<BlockIdOptions>({
           return assign(state, oldState.doc, mapping)
         },
         view: (view) => {
-          // 初始内容在插件安装前就已存在，补一次
+          // 初始内容在插件安装前就已存在，补一次。
+          // 空文档的占位段落不编号：协作模式下这次写入会让 Y 文档「非空」，挡住随后到达的初始内容
           queueMicrotask(() => {
             if (view.isDestroyed) return
+            const { doc } = view.state
+            if (doc.childCount === 1 && doc.firstChild!.isTextblock && doc.firstChild!.content.size === 0) return
             const tr = assign(view.state)
             if (tr) view.dispatch(tr)
           })

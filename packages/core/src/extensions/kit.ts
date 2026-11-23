@@ -22,6 +22,8 @@ export interface InkwellKitOptions {
   lowlight?: ReturnType<typeof createLowlight>
   /** 代码块 NodeView（React 层注入） */
   codeBlockView?: NodeViewRenderer
+  /** 内置撤销历史；协作模式下由 Yjs 的撤销管理器接管，需关闭 */
+  history?: boolean
 }
 
 /** 基础块、表格、块 ID、行内格式、Markdown 快捷输入（Tiptap 自带的输入规则）、FLIP 与输入动画 */
@@ -30,6 +32,7 @@ export function inkwellKit({
   placeholder = '输入 / 唤起菜单',
   lowlight,
   codeBlockView,
+  history = true,
 }: InkwellKitOptions): Extensions {
   return [
     StarterKit.configure({
@@ -37,6 +40,7 @@ export function inkwellKit({
       link: { openOnClick: false, autolink: true },
       dropcursor: { color: 'var(--ink-accent)', width: 2 },
       codeBlock: false,
+      ...(history ? {} : { undoRedo: false as const }),
     }),
     InkCodeBlock.configure({
       lowlight: lowlight ?? createLowlight(common),

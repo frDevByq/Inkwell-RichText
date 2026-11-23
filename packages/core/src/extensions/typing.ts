@@ -21,8 +21,34 @@ type Meta = { add?: { from: number; to: number; style: TypingStyle }; remove?: n
 
 export const typingKey = new PluginKey<DecorationSet>('inkTyping')
 
+/**
+ * 远端（协作对等端、Agent）的修改以「整块替换」到达：步骤区间覆盖整个块，按步骤算会把整块当成新插入。
+ * 这类事务按新旧文档的实际差异收窄成一个区间。
+ */
+function isRemote(tr: Transaction): boolean {
+  return tr.getMeta('y-sync$') !== undefined
+}
+
+function diffRange(tr: Transaction): { from: number; toA: number; toB: number } | null {
+  const a = tr.before.content
+  const b = tr.doc.content
+  const from = a.findDiffStart(b)
+  if (from == null) return null
+  const end = a.findDiffEnd(b)!
+  let { a: toA, b: toB } = end
+  // 重复内容会让两端交叉，取不交叉的那一侧
+  const over = Math.max(0, from - Math.min(toA, toB))
+  toA += over
+  toB += over
+  return { from, toA, toB }
+}
+
 /** 本次事务新插入的文本区间（新文档坐标） */
 export function insertedRanges(tr: Transaction): [number, number][] {
+  if (isRemote(tr)) {
+    const d = diffRange(tr)
+    return d && d.toB > d.from ? [[d.from, d.toB]] : []
+  }
   let ranges: [number, number][] = []
   for (const map of tr.mapping.maps) {
     ranges = ranges.map(([f, t]) => [map.map(f, 1), map.map(t, -1)] as [number, number]).filter(([f, t]) => t > f)
@@ -45,6 +71,16 @@ export interface Deletion {
 /** 本次事务在同一个文本块内删除的行内内容（跨块删除交给 FLIP） */
 export function deletedRanges(tr: Transaction): Deletion[] {
   const out: Deletion[] = []
+  if (isRemote(tr)) {
+    const d = diffRange(tr)
+    if (!d || d.toA <= d.from) return out
+    const doc = tr.before
+    const $a = doc.resolve(d.from)
+    if ($a.parent.isTextblock && $a.sameParent(doc.resolve(d.toA)) && doc.textBetween(d.from, d.toA)) {
+      out.push({ pos: d.toB > d.from ? d.toB : d.from, from: d.from, to: d.toA, content: doc.slice(d.from, d.toA).content })
+    }
+    return out
+  }
   tr.steps.forEach((_step, i) => {
     const doc = tr.docs[i]!
     tr.mapping.maps[i]!.forEach((from, to, newFrom) => {

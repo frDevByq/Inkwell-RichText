@@ -1,14 +1,15 @@
-import { type BlockId, createBlockId, elementManual, findBlock, getElements, normalizeAttrs } from '@inkwell/core'
+import { type BlockId, createBlockId, type ElementMeta, elementManual, findBlock, getElements, normalizeAttrs } from '@inkwell/core'
 import type { Editor, JSONContent } from '@tiptap/core'
-import { Fragment, type Node as PMNode, type NodeType } from '@tiptap/pm/model'
-import type { Transaction } from '@tiptap/pm/state'
+import { Fragment, type Node as PMNode, type NodeType, type Schema } from '@tiptap/pm/model'
+import type { EditorState, Transaction } from '@tiptap/pm/state'
 import { markdownGuide } from './guide'
-import { markdownOf } from './markdown'
+import { type InkMarkdown, markdownOf } from './markdown'
 
 /** Agent / 程序对文档的块级操作；内容一律用 Inkwell Markdown 片段 */
 export type BlockOp =
-  | { op: 'insert'; after: BlockId | 'start' | 'end'; markdown: string }
-  | { op: 'replace'; id: BlockId; markdown: string }
+  /** ids：按顺序（顶层块，其后是它的列表项）指定新块 ID，不足时生成；不能与文档里已有的块重复。用于流式写入时保持 ID 稳定 */
+  | { op: 'insert'; after: BlockId | 'start' | 'end'; markdown: string; ids?: BlockId[] }
+  | { op: 'replace'; id: BlockId; markdown: string; ids?: BlockId[] }
   /** 块内精确替换纯文本，保留其余格式。默认要求恰好命中一处；`all: true` 替换全部 */
   | { op: 'patch'; id: BlockId; find: string; replace: string; all?: boolean }
   | { op: 'delete'; id: BlockId }
@@ -50,12 +51,33 @@ export interface BlocksApi {
 const LISTS: Record<string, string> = { bulletList: 'listItem', orderedList: 'listItem', taskList: 'taskItem' }
 const ITEMS: Record<string, string> = { listItem: 'bulletList', taskItem: 'taskList' }
 
+/** 块 API 的宿主：编辑器，或没有视图的对等端（Agent） */
+export interface BlocksHost {
+  schema: Schema
+  state(): EditorState
+  markdown(): InkMarkdown & { frontmatter?: string }
+  elements(): ElementMeta[]
+  /** 提交事务（已设置 meta `inkOrigin`） */
+  dispatch(tr: Transaction): void
+}
+
+/** 编辑器上的块 API */
 export function createBlocks(editor: Editor): BlocksApi {
-  const md = () => markdownOf(editor)
-  const schema = editor.schema
+  return createBlocksFor({
+    schema: editor.schema,
+    state: () => editor.state,
+    markdown: () => markdownOf(editor),
+    elements: () => getElements(editor),
+    dispatch: (tr) => editor.view.dispatch(tr),
+  })
+}
+
+export function createBlocksFor(host: BlocksHost): BlocksApi {
+  const md = host.markdown
+  const schema = host.schema
 
   const read: BlocksApi['read'] = ({ ids = true } = {}) =>
-    md().serialize(editor.state.doc, { ids, frontmatter: md().frontmatter })
+    md().serialize(host.state().doc, { ids, frontmatter: md().frontmatter })
 
   /** 解析 Markdown 片段：清掉片段自带的 ID（避免与现有块冲突），顶层块分配新 ID */
   const parse = (markdown: string): PMNode[] => {
@@ -130,25 +152,33 @@ export function createBlocks(editor: Editor): BlocksApi {
   /** 新块及列表项的 ID（顶层块、列表里的每一项） */
   const idsOf = (nodes: PMNode[]) =>
     nodes.flatMap((n) => [n, ...(LISTS[n.type.name] ? n.content.content : [])]).map((n) => n.attrs.id as BlockId | null).filter((x): x is BlockId => !!x)
-  const fresh = (n: PMNode) => (n.attrs.id == null ? withId(n, createBlockId()) : n)
-  const assignIds = (nodes: PMNode[]) =>
-    nodes.map((n) => {
+  const assignIds = (nodes: PMNode[], tr: Transaction, given: BlockId[] = [], keep?: BlockId) => {
+    const queue = [...given]
+    const next = () => {
+      const id = queue.shift()
+      if (!id) return createBlockId()
+      if (id !== keep && findBlock(tr.doc, id)) throw new Error(`块 ID ${id} 已存在`)
+      return id
+    }
+    const fresh = (n: PMNode) => (n.attrs.id == null ? withId(n, next()) : n)
+    return nodes.map((n) => {
       const top = fresh(n)
       if (!LISTS[n.type.name]) return top
       const items: PMNode[] = []
       top.content.forEach((item) => items.push(fresh(item)))
       return top.copy(Fragment.from(items))
     })
+  }
 
   function run(tr: Transaction, op: BlockOp): BlockId[] {
     switch (op.op) {
       case 'insert': {
         const pos = insertPos(tr, op.after)
-        return idsOf(insertAt(tr, pos, assignIds(parse(op.markdown))))
+        return idsOf(insertAt(tr, pos, assignIds(parse(op.markdown), tr, op.ids)))
       }
       case 'replace': {
         const { node, pos } = locate(tr, op.id)
-        const fitted = adapt(assignIds(parse(op.markdown)), tr.doc.resolve(pos).parent.type)
+        const fitted = adapt(assignIds(parse(op.markdown), tr, op.ids, op.id), tr.doc.resolve(pos).parent.type)
         // 替换后的第一个块沿用原 ID，Agent 可以继续按同一个 ID 操作
         if (fitted[0]) fitted[0] = withId(fitted[0], op.id)
         if (ITEMS[node.type.name] && fitted[0] && !ITEMS[fitted[0].type.name]) throw new Error('列表项只能替换为列表项')
@@ -200,7 +230,7 @@ export function createBlocks(editor: Editor): BlocksApi {
       }
       case 'setAttrs': {
         const { node, pos } = locate(tr, op.id)
-        const meta = getElements(editor).find((e) => e.name === node.type.name)
+        const meta = host.elements().find((e) => e.name === node.type.name)
         const known = node.type.spec.attrs ?? {}
         const { id: _id, ...rest } = op.attrs
         const clean = meta
@@ -215,18 +245,18 @@ export function createBlocks(editor: Editor): BlocksApi {
   return {
     read,
     get(id) {
-      const hit = findBlock(editor.state.doc, id)
+      const hit = findBlock(host.state().doc, id)
       if (!hit) return null
       const list = ITEMS[hit.node.type.name]
       const doc = schema.topNodeType.create(null, list ? schema.nodes[list]!.create(null, hit.node) : hit.node)
       return md().serialize(doc, { ids: true }).trimEnd()
     },
     manual() {
-      const elements = elementManual(getElements(editor))
+      const elements = elementManual(host.elements())
       return elements ? `${markdownGuide()}\n\n${elements}` : markdownGuide()
     },
     apply(ops, { origin = 'api' } = {}) {
-      const tr = editor.state.tr
+      const tr = host.state().tr
       const ids: BlockId[][] = []
       ops.forEach((op, i) => {
         try {
@@ -237,7 +267,7 @@ export function createBlocks(editor: Editor): BlocksApi {
       })
       if (tr.docChanged) {
         tr.setMeta('inkOrigin', origin)
-        editor.view.dispatch(tr)
+        host.dispatch(tr)
       }
       return { ids }
     },

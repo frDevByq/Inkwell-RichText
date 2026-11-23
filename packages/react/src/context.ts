@@ -1,3 +1,4 @@
+import type { BlockChange, InkwellDoc } from '@inkwell/collab'
 import type { ResolvedMotion } from '@inkwell/core'
 import type { Editor } from '@tiptap/core'
 import { type ComponentType, createContext, useContext, useSyncExternalStore } from 'react'
@@ -24,6 +25,18 @@ export interface InkwellContextValue {
   codeBlock: InkCodeBlockOptions
   /** 主题根节点，浮层 portal 到这里以继承 CSS 变量 */
   root: HTMLElement | null
+  /** 协作文档（Root 传了 doc 时） */
+  doc: InkwellDoc | null
+  collab: InkwellCollab | null
+}
+
+/** 协作相关的编辑器操作（需要 schema / 编辑器，所以由 Root 提供） */
+export interface InkwellCollab {
+  doc: InkwellDoc
+  /** 恢复到某个版本：先自动保存一个「恢复前」版本，恢复本身可撤销 */
+  restoreVersion(id: string): void
+  /** 某个版本 → 当前内容的块级差异 */
+  diffVersion(id: string): BlockChange[]
 }
 
 export const InkwellContext = createContext<InkwellContextValue | null>(null)

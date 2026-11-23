@@ -2,6 +2,7 @@ import { EditorContent } from '@tiptap/react'
 import { type CSSProperties, useState } from 'react'
 import { BlockHandle } from './block/BlockHandle'
 import { Caret } from './Caret'
+import { RemoteCarets } from './collab/RemoteCarets'
 import { CompositionMirror } from './CompositionMirror'
 import { useInkwell } from './context'
 import { Selection } from './Selection'
@@ -21,7 +22,7 @@ export interface InkwellContentProps {
 
 /** 正文区域：编辑器本体 + 选区层 + 光标覆盖层 + 拼音镜像层 + 块拖拽柄 + 斜杠菜单 + 右键 / 块菜单 */
 export function Content({ className, style, nativeCaret = false, nativeSelection = false, blockHandle = true }: InkwellContentProps) {
-  const { editor, motion, components } = useInkwell()
+  const { editor, motion, components, doc } = useInkwell()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const SlashMenu = components.SlashMenu === undefined ? DefaultSlashMenu : components.SlashMenu
   const ContextMenu = components.ContextMenu === undefined ? DefaultContextMenu : components.ContextMenu
@@ -33,6 +34,7 @@ export function Content({ className, style, nativeCaret = false, nativeSelection
       {host && !nativeSelection && <Selection host={host} />}
       <EditorContent editor={editor} className="ink-editor" />
       {host && !nativeCaret && <Caret host={host} />}
+      {host && doc && <RemoteCarets host={host} />}
       {host && motion.enabled && motion.typing.composition && <CompositionMirror host={host} />}
       {host && blockHandle && <BlockHandle host={host} />}
       {SlashMenu && <SlashMenu />}

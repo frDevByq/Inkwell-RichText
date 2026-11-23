@@ -130,3 +130,24 @@ body { min-height: 100vh; }
   cursor: ew-resize;
 }
 .progress-value { width: 3em; text-align: right; color: var(--ink-ink2); font-variant-numeric: tabular-nums; }
+
+/* —— Agent 面板 —— */
+.agent { display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--ink-ink2); }
+.agent-intro { margin: 0; line-height: 1.7; }
+.agent-intro code { font: 12px var(--ink-font-mono); color: var(--ink-ink); }
+.agent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.agent-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink-agent) 35%, transparent);
+  border-radius: 6px;
+  background: var(--ink-paper);
+  color: var(--ink-agent);
+  font: inherit;
+  cursor: pointer;
+}
+.agent-btn:disabled { opacity: 0.45; cursor: default; }
+.agent-reset { align-self: flex-start; border-color: var(--ink-line); color: var(--ink-ink3); }
+.agent-log { margin: 0; padding: 0; list-style: none; font: 12px/1.7 var(--ink-font-mono); color: var(--ink-ink3); }
+.agent-log li { padding: 2px 0; border-bottom: 1px solid var(--ink-line); word-break: break-all; }

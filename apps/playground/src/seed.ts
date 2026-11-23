@@ -50,6 +50,10 @@ flowchart LR
 - [x] directive：自定义元素无损往返
 - [ ] 在控制台试试 \`__inkwellBlocks.apply([{ op: 'insert', after: 'end', markdown: '## Agent 写的' }])\`
 
+## M4 · 本地协作与 Agent
+
+文档现在存在 Y.Doc 里：刷新不丢（IndexedDB），同时打开两个标签页可以看到彼此的光标。右上角「Agent」面板里的墨小助是一个进程内 Agent，它的修改有自己的光标、身份色和作者归属；⌘Z 只撤销你自己的修改。打开「作者视图」看每段文字是谁写的，「版本」可以比较差异、一键恢复。
+
 \`\`\`bash title="start_jar.sh"
 #!/bin/bash
 

@@ -3,6 +3,7 @@ import type { Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { animate, motion, useMotionValue } from 'motion/react'
 import { type DragEvent, type MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from 'react'
+import { timeAgo } from '../collab/hooks'
 import { useInkwell } from '../context'
 import { resolveMenuItems } from '../menu/store'
 import s from './BlockHandle.module.css'
@@ -49,7 +50,7 @@ function firstLineCenter(dom: HTMLElement): number {
  * `+` 在下方插入段落并唤起斜杠菜单；`⋮⋮` 拖动排序（ProseMirror 原生拖放，FLIP 引擎负责位移动画），单击打开块菜单。
  */
 export function BlockHandle({ host }: { host: HTMLElement }) {
-  const { editor, motion: m, contextMenu, blockMenu } = useInkwell()
+  const { editor, motion: m, contextMenu, blockMenu, doc } = useInkwell()
   const [target, setTarget] = useState<Target | null>(null)
   const [visible, setVisible] = useState(false)
   const visibleRef = useRef(false)
@@ -199,6 +200,11 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
 
   const spring = m.enabled ? { type: 'spring' as const, ...m.spring } : { duration: 0 }
 
+  // 协作模式：悬停拖拽柄显示块的最后修改者
+  const meta = doc && target?.node.attrs.id ? doc.blockMeta(target.node.attrs.id as string) : null
+  const by = meta && doc?.getUser(meta.updatedBy)
+  const author = meta ? `${by?.name ?? '未知'}${by?.kind === 'agent' ? '（Agent）' : ''} · ${timeAgo(meta.updatedAt)}\n` : ''
+
   return (
     <motion.div
       ref={self}
@@ -222,7 +228,7 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
         data-grip=""
         draggable
         aria-label="拖动排序，单击打开块菜单"
-        title="拖动排序 / 块菜单"
+        title={`${author}拖动排序 / 块菜单`}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         onClick={onMenu}

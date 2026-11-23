@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@inkwell/collab": "workspace:*",
     "@inkwell/core": "workspace:*",
     "@inkwell/react": "workspace:*",
     "motion": "^14.14.0",
