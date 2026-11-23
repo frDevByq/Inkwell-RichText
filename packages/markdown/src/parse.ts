@@ -208,6 +208,8 @@ class Parser {
     if (n.type === 'containerDirective' && n.name === 'table' && this.has('table')) return this.directiveTable(n)
     const meta = this.ctx.flow.get(n.name)
     if (!meta) {
+      // 导出时附带的评论副本（权威数据在 Y 文档里）：导入时忽略
+      if (n.type === 'containerDirective' && n.name === 'comments') return []
       // 未知的容器展开内容；未知的叶子保留原文
       if (n.type === 'containerDirective') return this.blocks(n.children.filter((c) => !isLabel(c)))
       return [{ type: 'paragraph', content: [{ type: 'text', text: this.raw(n) }] }]

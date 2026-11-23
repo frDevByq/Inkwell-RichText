@@ -1,5 +1,5 @@
-import type { BlockMeta, InkwellDoc, Peer, ResolvedUser, Version } from '@inkwell/collab'
-import { useEffect, useState } from 'react'
+import { type BlockMeta, type CommentThread, commentsKey, type CommentsPluginState, type InkwellDoc, type Peer, type ResolvedUser, type Version } from '@inkwell/collab'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useInkwell } from '../context'
 
 /** 当前编辑器绑定的协作文档；未传 doc 时为 null */
@@ -28,6 +28,8 @@ function useDocValue<T>(doc: InkwellDoc | null, read: (doc: InkwellDoc) => T, fa
 }
 
 const readPeers = (doc: InkwellDoc) => doc.peers()
+const readThreads = (doc: InkwellDoc) => doc.comments.list()
+const readUsers = (doc: InkwellDoc) => doc.users()
 const readVersions = (doc: InkwellDoc) => doc.versions.list()
 
 /** 在线成员（含自己与进程内 Agent） */
@@ -62,4 +64,48 @@ export function timeAgo(t: number, now = Date.now()): string {
   if (d < 30) return `${d} 天前`
   const date = new Date(t)
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
+}
+
+/** 身份表里的全部用户（@ 候选） */
+export function useDocUsers(): ResolvedUser[] {
+  return useDocValue(useInkwellDoc(), readUsers, [])
+}
+
+const emptyPlugin: CommentsPluginState = { active: null, draft: null, ranges: [], set: null as never }
+
+/**
+ * 评论线程与操作：用于自己实现批注栏（默认的是 Inkwell.CommentRail）。
+ * active / draft / ranges 来自编辑器（当前选中、正在新建、各线程在正文里的范围）。
+ */
+export function useComments() {
+  const { editor, doc } = useInkwell()
+  const threads = useDocValue<CommentThread[]>(doc, readThreads, [])
+  const plugin = useSyncExternalStore(
+    (cb) => {
+      editor.on('transaction', cb)
+      return () => void editor.off('transaction', cb)
+    },
+    () => (editor.isDestroyed ? emptyPlugin : (commentsKey.getState(editor.state) ?? emptyPlugin)),
+    () => emptyPlugin,
+  )
+  const api = doc?.comments
+  return {
+    enabled: !!doc,
+    threads,
+    active: plugin.active,
+    draft: plugin.draft,
+    ranges: plugin.ranges,
+    /** 以当前选区开始新建评论 */
+    start: () => !!doc && editor.commands.startComment(),
+    cancel: () => !!doc && editor.commands.cancelComment(),
+    submit: (body: string) => !!doc && editor.commands.submitComment(body),
+    setActive: (id: string | null) => !!doc && editor.commands.setActiveComment(id),
+    reply: (id: string, body: string) => api?.reply(id, body),
+    resolve: (id: string) => api?.resolve(id),
+    reopen: (id: string) => api?.reopen(id),
+    remove: (id: string) => api?.remove(id),
+    edit: (id: string, messageId: string, body: string) => api?.edit(id, messageId, body),
+    removeMessage: (id: string, messageId: string) => api?.removeMessage(id, messageId),
+    react: (id: string, messageId: string, emoji: string) => api?.react(id, messageId, emoji),
+  }
 }

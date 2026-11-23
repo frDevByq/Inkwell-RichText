@@ -1,4 +1,4 @@
-import type { AgentPeer, BlockOp } from '@inkwell/react'
+import type { AgentPeer, BlockOp, MentionEvent } from '@inkwell/react'
 
 /**
  * 模拟的 Agent「脑」：真实场景里由宿主调 LLM 得到 BlockOp / 流式文本，
@@ -99,4 +99,40 @@ export async function bumpProgress(agent: AgentPeer, log: (s: string) => void) {
     log(`setAttrs ${b.id} value=${next}`)
     await sleep(500)
   }
+}
+
+/** 在两段正文上留批注：comment 块操作锚定到块内的一段原文 */
+export async function annotate(agent: AgentPeer, log: (s: string) => void) {
+  const picks: BlockOp[] = []
+  for (const b of blocksOf(agent)) {
+    if (picks.length >= 2) break
+    if (/^(#|::|```|\||- |\d+\. |>)/.test(b.text)) continue
+    // 只取连续的汉字，避开 Markdown 标记，保证能在正文里找到
+    const quote = /[\u4e00-\u9fa5]{4,10}/.exec(b.text)?.[0]
+    if (!quote) continue
+    const body = picks.length ? '这里可以补一个例子，读者更容易理解。' : `「${quote}」这个说法很好，建议在后文呼应一下。`
+    picks.push({ op: 'comment', anchor: { id: b.id, quote }, body })
+  }
+  if (!picks.length) return log('没有合适的段落')
+  for (const op of picks) {
+    if (op.op !== 'comment') continue
+    agent.setCursor({ block: op.anchor.id, offset: 0 })
+    await sleep(500)
+    const { ids } = agent.apply([op])
+    log(`comment ${op.anchor.id}「${op.anchor.quote}」→ ${ids[0]![0]}`)
+    await sleep(400)
+  }
+}
+
+/** 被 @ 时的回复：宿主在 onMention 里调 LLM，这里用固定文本演示流式回复 */
+export async function replyToMention(agent: AgentPeer, e: MentionEvent, log: (s: string) => void) {
+  await sleep(500)
+  const ask = e.message.body.split(`@${agent.user.name}`).join('').trim()
+  const quote = e.thread.anchor.quote.slice(0, 24)
+  const text = `收到${ask ? `：「${ask.slice(0, 20)}」` : ''}。我看了${quote ? `「${quote}」这段` : '这段'}——这是进程内 Agent 的流式回复：宿主在 onMention 里调用 agent.replyStream，真实场景换成 LLM 的输出即可。`
+  log(`被 @：${e.thread.id}，开始回复`)
+  const s = agent.replyStream(e.thread.id)
+  for await (const t of tokens(text)) s.write(t)
+  s.end()
+  log(`回复完成：${e.thread.id}`)
 }

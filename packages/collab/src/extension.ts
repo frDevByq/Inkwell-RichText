@@ -5,6 +5,7 @@ import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { absolutePositionToRelativePosition, ySyncPluginKey } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
+import { InkComments } from './commentsExtension'
 import type { InkwellDoc } from './doc'
 import { blocksInRanges, changedRanges } from './touched'
 import { authorSegments } from './ywalk'
@@ -54,7 +55,8 @@ const fmtTime = (t: number) => {
  * - 本地修改记块级作者与时间；
  * - 把选区发布到 awareness（远端光标由 React 层绘制）；
  * - 远端 / Agent 写入的片段用身份色闪一下；
- * - 作者视图。
+ * - 作者视图；
+ * - 评论高亮（InkComments）。
  */
 export const InkCollab = Extension.create<InkCollabOptions>({
   name: 'inkCollab',
@@ -66,7 +68,7 @@ export const InkCollab = Extension.create<InkCollabOptions>({
   addExtensions() {
     const { doc } = this.options
     if (!doc) throw new Error('InkCollab 需要 doc')
-    return [Collaboration.configure({ fragment: doc.fragment })]
+    return [Collaboration.configure({ fragment: doc.fragment }), InkComments.configure({ doc })]
   },
 
   addCommands() {

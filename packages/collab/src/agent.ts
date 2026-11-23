@@ -5,7 +5,17 @@ import { EditorState, type Transaction } from '@tiptap/pm/state'
 import { updateYFragment, yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness'
 import * as Y from 'yjs'
-import { type InkwellDoc, registerClient, touchBlocks } from './doc'
+import {
+  AGENT_ORIGIN,
+  type CommentMessage,
+  type CommentsApi,
+  type CommentStream,
+  commentsToMarkdown,
+  createAnchor,
+  createComments,
+  type MentionEvent,
+} from './comments'
+import { type InkwellDoc, META_ORIGIN, registerClient, touchBlocks } from './doc'
 import { blocksInRanges, changedRanges } from './touched'
 import { type InkUser, type PresenceState, type ResolvedUser, resolveUser } from './types'
 import { blockRelativePosition } from './ywalk'
@@ -39,8 +49,8 @@ export interface AgentPeer {
   readonly user: ResolvedUser
   /** 该 Agent 的 Yjs clientID */
   readonly clientID: number
-  /** 带块 ID 的整篇 Inkwell Markdown */
-  read(options?: { ids?: boolean }): string
+  /** 带块 ID 的整篇 Inkwell Markdown；comments: true 时文末附带未解决的评论（`::::comments`） */
+  read(options?: { ids?: boolean; comments?: boolean }): string
   get(id: BlockId): string | null
   /** 语法说明 + 元素手册，放进 Agent 的系统提示 */
   manual(): string
@@ -48,6 +58,14 @@ export interface AgentPeer {
   apply(ops: BlockOp[]): ApplyResult
   /** 流式写入：内容逐步出现，有打字动画 */
   stream(target: StreamTarget, options?: StreamOptions): AgentStream
+  /** 评论 API，作者记为该 Agent */
+  readonly comments: CommentsApi
+  /** 回复评论线程 */
+  reply(threadId: string, body: string): CommentMessage
+  /** 流式回复：线程里显示「正在输入」，文字逐步出现 */
+  replyStream(threadId: string): CommentStream
+  /** 有人在评论里 @ 了这个 Agent */
+  onMention(cb: (e: MentionEvent) => void): () => void
   /** 显示 Agent 的光标：块内文字偏移，省略为块末；null 隐藏 */
   setCursor(at: { block: BlockId; offset?: number } | null): void
   /** 离开：断开同步、下线 */
@@ -65,7 +83,7 @@ export function joinAgent(doc: InkwellDoc, info: InkUser, env: AgentEnv): AgentP
   const user = resolveUser(info, 'agent')
   const ydoc = new Y.Doc({ gc: false })
   const fragment = ydoc.getXmlFragment('content')
-  const self = { agent: user.id }
+  const self = { agent: user.id, [AGENT_ORIGIN]: true }
   let left = false
 
   Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(doc.ydoc), MAIN)
@@ -100,12 +118,23 @@ export function joinAgent(doc: InkwellDoc, info: InkUser, env: AgentEnv): AgentP
       touchBlocks(ydoc, blocksInRanges(tr.doc, changedRanges(tr)), user.id)
     }, self)
   }
+  const comments = createComments(ydoc, () => user, () => doc.users(), META_ORIGIN)
   const blocks: BlocksApi = createBlocksFor({
     schema: env.schema,
     state,
     markdown: env.markdown,
     elements: env.elements,
     dispatch: commit,
+    comment(requests) {
+      const pm = state().doc
+      ydoc.transact(() => {
+        for (const r of requests) {
+          const anchor = createAnchor(fragment, pm, r.from, r.to)
+          if (!anchor) throw new Error('无法定位评论位置')
+          comments.create({ id: r.id, anchor, body: r.body })
+        }
+      }, META_ORIGIN)
+    },
   })
 
   const setCursor: AgentPeer['setCursor'] = (at) => {
@@ -214,10 +243,39 @@ export function joinAgent(doc: InkwellDoc, info: InkUser, env: AgentEnv): AgentP
     }
   }
 
+  const replyStream = (threadId: string): CommentStream => {
+    const s = comments.stream(threadId)
+    awareness.setLocalStateField('replying', threadId)
+    const done = () => {
+      if (!left && awareness.getLocalState()?.replying === threadId) awareness.setLocalStateField('replying', null)
+    }
+    return {
+      id: s.id,
+      write: s.write,
+      end() {
+        done()
+        return s.end()
+      },
+      abort() {
+        done()
+        s.abort()
+      },
+    }
+  }
+
   return {
     user,
     clientID: ydoc.clientID,
-    read: blocks.read,
+    read({ comments: withComments = false, ...options } = {}) {
+      const md = blocks.read(options)
+      if (!withComments) return md
+      const extra = commentsToMarkdown(comments.list(), (id) => doc.getUser(id)?.name ?? id)
+      return extra ? `${md.trimEnd()}\n\n${extra}\n` : md
+    },
+    comments,
+    reply: (threadId, body) => comments.reply(threadId, body),
+    replyStream,
+    onMention: (cb) => doc.comments.onMention((e) => e.user.id === user.id && cb(e)),
     get: blocks.get,
     manual: blocks.manual,
     apply: (ops) => blocks.apply(ops, { origin: user.id }),

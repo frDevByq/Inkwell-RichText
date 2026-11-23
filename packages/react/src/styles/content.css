@@ -464,3 +464,17 @@
   transition: background-color 0.3s;
 }
 .ink-author:hover { background-color: color-mix(in srgb, var(--ink-author) 24%, transparent); }
+
+/* —— 评论锚点（InkComments 装饰） —— */
+.ink-comment {
+  background-color: color-mix(in srgb, var(--ink-accent) 9%, transparent);
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--ink-accent) 38%, transparent);
+  transition: background-color 0.3s, box-shadow 0.3s;
+  cursor: pointer;
+}
+.ink-comment-active {
+  background-color: color-mix(in srgb, var(--ink-accent) 20%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ink-accent) 70%, transparent);
+}
+.ink-comment-draft { cursor: text; }
+.ink-root[data-ink-motion='off'] .ink-comment { transition: none; }

@@ -101,3 +101,90 @@ export function blockRelativePosition(
   if (last instanceof Y.XmlText) return Y.createRelativePositionFromTypeIndex(last, last.length)
   return Y.createRelativePositionFromTypeIndex(tb, kids.length)
 }
+
+/* ------------------------------------------------------------------ */
+/* ProseMirror 坐标 ⇄ Y 相对位置：不依赖编辑器的绑定映射，Agent 与编辑器共用 */
+
+function sizeOf(c: YNode, schema: Schema): number | null {
+  if (c instanceof Y.XmlText) return c.length
+  const type = schema.nodes[c.nodeName]
+  if (!type) return null
+  if (type.isLeaf) return 1
+  let n = 2
+  for (const k of children(c)) {
+    const s = sizeOf(k, schema)
+    if (s == null) return null
+    n += s
+  }
+  return n
+}
+
+/**
+ * ProseMirror 坐标 → Y 相对位置。
+ * assoc ≥ 0 贴住右侧字符（范围起点），< 0 贴住左侧字符（范围终点），这样在边界输入不会把范围撑大。
+ */
+export function relativeFromPm(fragment: Y.XmlFragment, schema: Schema, pos: number, assoc = 0): Y.RelativePosition | null {
+  const visit = (container: Y.XmlFragment | Y.XmlElement, start: number): Y.RelativePosition | null => {
+    let p = start
+    const kids = children(container)
+    for (let i = 0; i < kids.length; i++) {
+      const c = kids[i]!
+      if (c instanceof Y.XmlText) {
+        if (pos >= p && pos <= p + c.length) return Y.createRelativePositionFromTypeIndex(c, pos - p, assoc)
+        p += c.length
+        continue
+      }
+      if (pos === p) return Y.createRelativePositionFromTypeIndex(container, i, assoc)
+      const size = sizeOf(c, schema)
+      if (size == null) return null
+      if (pos > p && pos < p + size) return visit(c, p + 1)
+      p += size
+    }
+    return pos === p ? Y.createRelativePositionFromTypeIndex(container, kids.length, assoc) : null
+  }
+  return visit(fragment, 0)
+}
+
+/** 类型本身或任一祖先已被删除 */
+export function isDeletedType(type: Y.AbstractType<unknown>): boolean {
+  for (let item = type._item; item; item = (item.parent as Y.AbstractType<unknown>)._item) if (item.deleted) return true
+  return false
+}
+
+/** Y 相对位置 → ProseMirror 坐标；所在结构已删除或不在正文里时返回 null */
+export function pmFromRelative(fragment: Y.XmlFragment, schema: Schema, rel: Y.RelativePosition): number | null {
+  const ydoc = fragment.doc
+  if (!ydoc) return null
+  const abs = Y.createAbsolutePositionFromRelativePosition(rel, ydoc)
+  if (!abs || isDeletedType(abs.type)) return null
+  const target = abs.type
+  const visit = (container: Y.XmlFragment | Y.XmlElement, start: number): number | null => {
+    let p = start
+    const kids = children(container)
+    for (let i = 0; i < kids.length; i++) {
+      if (container === target && i === abs.index) return p
+      const c = kids[i]!
+      if (c === target && c instanceof Y.XmlText) return p + abs.index
+      const size = sizeOf(c, schema)
+      if (size == null) return null
+      if (c instanceof Y.XmlElement && size > 1) {
+        const hit = visit(c, p + 1)
+        if (hit != null) return hit
+      }
+      p += size
+    }
+    return container === target && abs.index >= kids.length ? p : null
+  }
+  return visit(fragment, 0)
+}
+
+/** 正文的 ProseMirror 大小（与编辑器文档对比，结构不一致时不要信任坐标换算） */
+export function fragmentSize(fragment: Y.XmlFragment, schema: Schema): number | null {
+  let n = 0
+  for (const c of children(fragment)) {
+    const s = sizeOf(c, schema)
+    if (s == null) return null
+    n += s
+  }
+  return n
+}

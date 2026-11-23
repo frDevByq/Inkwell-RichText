@@ -41,6 +41,8 @@ export interface PresenceState {
   cursor?: PresenceCursor | null
   /** Agent 正在流式写入 */
   typing?: boolean
+  /** 正在回复的评论线程 */
+  replying?: string | null
 }
 
 export interface Peer extends PresenceState {

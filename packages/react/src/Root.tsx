@@ -9,7 +9,17 @@ import {
   type ThemeInput,
   themeToCssVars,
 } from '@inkwell/core'
-import { type AgentPeer, diffBlocks, InkCollab, type InkUser, type InkwellDoc, joinAgent } from '@inkwell/collab'
+import {
+  type AgentPeer,
+  commentsToMarkdown,
+  createAnchor,
+  diffBlocks,
+  InkCollab,
+  type InkUser,
+  type InkwellDoc,
+  joinAgent,
+  type MentionEvent,
+} from '@inkwell/collab'
 import {
   type BlocksApi,
   createBlocks,
@@ -49,8 +59,8 @@ export interface InkwellHandle {
   editor: Editor
   /** Inkwell Markdown 语法说明 + 自定义元素手册，供 Agent 理解 directive 与属性 */
   manual: () => string
-  /** 当前文档 → Inkwell Markdown */
-  getMarkdown: (options?: ToMarkdownOptions) => string
+  /** 当前文档 → Inkwell Markdown；comments: true 时文末附带评论（`::::comments`，导入时忽略） */
+  getMarkdown: (options?: ToMarkdownOptions & { comments?: boolean | { resolved?: boolean } }) => string
   /** 用 Markdown 替换整篇文档（进撤销历史） */
   setMarkdown: (markdown: string) => void
   /** 块级读写 API（与 Agent 共用） */
@@ -73,6 +83,11 @@ export interface InkwellRootProps {
   user?: InkUser
   /** 作者视图：片段按作者身份色加淡底，悬停显示作者与时间（需要 doc） */
   authorView?: boolean
+  /**
+   * 评论里有人被 @（需要 doc）：只对本机发出的消息触发（含进程内 Agent），每条消息一次。
+   * 进程内 Agent 也可以用 agent.onMention 只听 @ 自己的。
+   */
+  onMention?: (e: MentionEvent) => void
   /** 初始内容：Inkwell Markdown。优先于 defaultContent */
   defaultValue?: string
   /** 初始内容：HTML 或 Tiptap JSON */
@@ -123,6 +138,7 @@ export function Root({
   doc: docProp,
   user,
   authorView = false,
+  onMention,
   defaultValue,
   defaultContent,
   theme,
@@ -240,6 +256,10 @@ export function Root({
     if (doc) editor.commands.setAuthorView(authorView)
   }, [doc, editor, authorView])
 
+  const onMentionRef = useRef(onMention)
+  onMentionRef.current = onMention
+  useEffect(() => doc?.comments.onMention((e) => onMentionRef.current?.(e)), [doc])
+
   const collab = useMemo<InkwellCollab | null>(() => {
     if (!doc) return null
     return {
@@ -259,14 +279,36 @@ export function Root({
     }
   }, [doc, editor])
 
-  const blocks = useMemo(() => createBlocks(editor), [editor])
+  const blocks = useMemo(
+    () =>
+      createBlocks(
+        editor,
+        doc
+          ? {
+              comment(requests) {
+                for (const r of requests) {
+                  const anchor = createAnchor(doc.fragment, editor.state.doc, r.from, r.to)
+                  if (!anchor) throw new Error('无法定位评论位置')
+                  doc.comments.create({ id: r.id, anchor, body: r.body })
+                }
+              },
+            }
+          : {},
+      ),
+    [editor, doc],
+  )
   useImperativeHandle(
     ref,
     () => ({
       editor,
       blocks,
       manual: blocks.manual,
-      getMarkdown: (options) => getMarkdown(editor, options),
+      getMarkdown: ({ comments, ...options } = {}) => {
+        const md = getMarkdown(editor, options)
+        if (!comments || !doc) return md
+        const extra = commentsToMarkdown(doc.comments.list(), (id) => doc.getUser(id)?.name ?? id, comments === true ? {} : comments)
+        return extra ? `${md.trimEnd()}\n\n${extra}\n` : md
+      },
       setMarkdown: (markdown) => setMarkdown(editor, markdown),
       doc,
       agents: {

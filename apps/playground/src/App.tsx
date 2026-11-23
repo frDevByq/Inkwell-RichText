@@ -15,7 +15,7 @@ import {
 } from '@inkwell/react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { bumpProgress, continueWriting, polish, summarize } from './agentDemo'
+import { annotate, bumpProgress, continueWriting, polish, replyToMention, summarize } from './agentDemo'
 import { ProgressBlock } from './ProgressBlock'
 import { seed } from './seed'
 
@@ -130,6 +130,20 @@ export function App() {
   const [authorView, setAuthorView] = useState(false)
   const [markdown, setMarkdownText] = useState('')
   const ref = useRef<InkwellHandle>(null)
+  const [log, setLog] = useState<string[]>([])
+  const push = useCallback((line: string) => setLog((l) => [line, ...l].slice(0, 30)), [])
+
+  // Agent 常驻（不随面板开关）：被 @ 时自动回复
+  const [agent, setAgent] = useState<AgentPeer | null>(null)
+  useEffect(() => {
+    const a = ref.current?.agents.join({ id: 'agent_moxiao', name: '墨小助', color: '#7A5AF8' }) ?? null
+    setAgent(a)
+    const off = a?.onMention((e) => void replyToMention(a, e, push).catch((err) => push(`出错：${(err as Error).message}`)))
+    return () => {
+      off?.()
+      a?.leave()
+    }
+  }, [push])
 
   useEffect(() => {
     const w = window as unknown as Record<string, unknown>
@@ -255,7 +269,10 @@ export function App() {
         <aside className="side">
           <Inkwell.Outline />
         </aside>
-        <Inkwell.Content />
+        <div className="doc">
+          <Inkwell.Content />
+          <Inkwell.CommentRail className="rail" />
+        </div>
         <AnimatePresence mode="wait">
           {panel !== 'off' && (
             <motion.aside
@@ -268,7 +285,7 @@ export function App() {
             >
               {source !== 'off' && <pre>{markdown}</pre>}
               {panel === 'versions' && <Inkwell.Versions />}
-              {panel === 'agent' && <AgentPanel handle={ref} />}
+              {panel === 'agent' && <AgentPanel agent={agent} log={log} push={push} />}
             </motion.aside>
           )}
         </AnimatePresence>
@@ -278,17 +295,8 @@ export function App() {
 }
 
 /** 模拟 Agent：宿主负责「脑」（这里是写死的脚本），组件库提供「手」（agents.join → AgentPeer） */
-function AgentPanel({ handle }: { handle: React.RefObject<InkwellHandle | null> }) {
-  const [agent, setAgent] = useState<AgentPeer | null>(null)
+function AgentPanel({ agent, log, push }: { agent: AgentPeer | null; log: string[]; push: (line: string) => void }) {
   const [busy, setBusy] = useState(false)
-  const [log, setLog] = useState<string[]>([])
-  const push = useCallback((line: string) => setLog((l) => [line, ...l].slice(0, 30)), [])
-
-  useEffect(() => {
-    const a = handle.current?.agents.join({ id: 'agent_moxiao', name: '墨小助', color: '#7A5AF8' }) ?? null
-    setAgent(a)
-    return () => a?.leave()
-  }, [handle])
 
   const run = (fn: (a: AgentPeer, log: (s: string) => void) => Promise<void>) => async () => {
     if (!agent || busy) return
@@ -313,7 +321,11 @@ function AgentPanel({ handle }: { handle: React.RefObject<InkwellHandle | null> 
         <Pressable className="agent-btn" disabled={busy} onClick={run(polish)}>润色三处</Pressable>
         <Pressable className="agent-btn" disabled={busy} onClick={run(summarize)}>插入摘要</Pressable>
         <Pressable className="agent-btn" disabled={busy} onClick={run(bumpProgress)}>推进进度条</Pressable>
+        <Pressable className="agent-btn" disabled={busy} onClick={run(annotate)}>批注两处</Pressable>
       </div>
+      <p className="agent-intro">
+        选中文字后右键「添加评论」（或 <code>⌘⌥M</code>），在评论里 <code>@墨小助</code>，它会通过 <code>onMention</code> 流式回复。
+      </p>
       <Pressable
         className="agent-btn agent-reset"
         onClick={async () => {

@@ -125,6 +125,18 @@ export const defaultContextMenuItems: InkContextMenuItem[] = [
     ],
   },
   {
+    id: 'comment',
+    title: '添加评论',
+    icon: '✎',
+    shortcut: formatShortcut('Mod-Alt-m'),
+    group: 'edit',
+    // 只读时也可以评论；没有协作文档时没有这个命令
+    hidden: (c) => empty(c) || !('startComment' in c.editor.commands),
+    run: (c) => {
+      c.editor.commands.startComment()
+    },
+  },
+  {
     id: 'turnInto',
     title: '转换为',
     icon: '⇄',

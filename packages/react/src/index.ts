@@ -4,8 +4,9 @@ import { Outline } from './block/Outline'
 import { Root } from './Root'
 import { Presence } from './collab/Presence'
 import { Versions } from './collab/Versions'
+import { CommentRail } from './collab/CommentRail'
 
-export const Inkwell = { Root, Content, Outline, Presence, Versions }
+export const Inkwell = { Root, Content, Outline, Presence, Versions, CommentRail }
 
 export { Root as InkwellRoot, type InkwellRootProps, type InkwellHandle } from './Root'
 export { Content as InkwellContent, type InkwellContentProps } from './Content'
@@ -14,7 +15,8 @@ export { BlockHandle } from './block/BlockHandle'
 export { Presence as InkwellPresence, type PresenceProps } from './collab/Presence'
 export { Versions as InkwellVersions, type VersionsProps } from './collab/Versions'
 export { RemoteCarets } from './collab/RemoteCarets'
-export { useInkwellDoc, usePeers, useVersions, useBlockMeta, timeAgo } from './collab/hooks'
+export { CommentRail as InkwellCommentRail, Composer as CommentComposer, type CommentRailProps } from './collab/CommentRail'
+export { useInkwellDoc, usePeers, useVersions, useBlockMeta, useComments, useDocUsers, timeAgo } from './collab/hooks'
 export * from '@inkwell/collab'
 export { defaultBlockMenuItems } from './block/items'
 export { defineBlock, defineInline, defineMark, Editable, useEditable, type DefineBlockSpec, type DefineInlineSpec, type EditableProps, type ElementRenderProps } from './define'
@@ -62,6 +64,7 @@ export {
   markdownGuide,
   BlockOpError,
   type BlockOp,
+  type CommentRequest,
   type BlocksApi,
   type ApplyResult,
   type ApplyOptions,

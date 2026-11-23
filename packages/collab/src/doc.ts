@@ -3,6 +3,7 @@ import type { Node as PMNode, Schema } from '@tiptap/pm/model'
 import { prosemirrorJSONToYXmlFragment, yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
 import { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
+import { type CommentsApi, createComments } from './comments'
 import type { PersistenceAdapter } from './persistence'
 import type { Transport } from './transport'
 import {
@@ -120,6 +121,8 @@ export class InkwellDoc {
   /** 持久化数据载入完成（没有持久化时立即完成） */
   readonly whenLoaded: Promise<void>
   readonly versions: VersionsApi
+  /** 评论与批注（存在 Y 文档里，随持久化和协作同步） */
+  readonly comments: CommentsApi
   user: ResolvedUser
 
   private disconnects: (() => void)[] = []
@@ -136,6 +139,7 @@ export class InkwellDoc {
     this.user = resolveUser(user ?? { id: `u_${rid()}`, name: '我' }, 'human')
     this.awareness.setLocalState({ user: this.user, cursor: null } satisfies PresenceState)
     this.versions = this.createVersions()
+    this.comments = createComments(this.ydoc, () => this.user, () => this.users(), META_ORIGIN)
 
     // 本地写入（编辑器、本文档上的 API）更新会话时间
     this.ydoc.on('update', (_u: Uint8Array, _o: unknown, _d: Y.Doc, tr: Y.Transaction) => {
@@ -197,6 +201,11 @@ export class InkwellDoc {
   /** 身份表里的用户 */
   getUser(id: string): ResolvedUser | null {
     return this.ydoc.getMap<ResolvedUser>('users').get(id) ?? null
+  }
+
+  /** 身份表里的全部用户（真人与 Agent） */
+  users(): ResolvedUser[] {
+    return [...this.ydoc.getMap<ResolvedUser>('users').values()]
   }
 
   /** Yjs clientID（一次编辑会话）→ 用户与会话时间 */

@@ -16,5 +16,30 @@ export {
 export { joinAgent, type AgentEnv, type AgentPeer, type AgentStream, type StreamOptions, type StreamTarget } from './agent'
 export { InkCollab, authorViewKey, remoteFlashKey, type InkCollabOptions } from './extension'
 export { diffBlocks, type BlockChange } from './diff'
-export { authorSegments, blockRelativePosition, findYBlock, type AuthorSegment } from './ywalk'
+export {
+  authorSegments,
+  blockRelativePosition,
+  findYBlock,
+  fragmentSize,
+  pmFromRelative,
+  relativeFromPm,
+  type AuthorSegment,
+} from './ywalk'
+export {
+  AGENT_ORIGIN,
+  commentRange,
+  commentsToMarkdown,
+  createAnchor,
+  createCommentId,
+  isDetached,
+  mentionsIn,
+  type CommentAnchor,
+  type CommentMessage,
+  type CommentReaction,
+  type CommentStream,
+  type CommentThread,
+  type CommentsApi,
+  type MentionEvent,
+} from './comments'
+export { InkComments, commentsKey, type CommentsPluginState } from './commentsExtension'
 export { blocksInRanges, changedRanges } from './touched'

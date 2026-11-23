@@ -59,6 +59,15 @@ body { min-height: 100vh; }
 .page { padding: 72px 28px 0; }
 
 .page { position: relative; transition: padding-right 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+/* 正文 + 右侧批注栏：批注栏与锚点对齐，所以和正文在同一个滚动容器里 */
+.doc {
+  position: relative;
+  max-width: var(--ink-measure);
+  /* 居中；右侧放不下批注栏（272px）时整体左移 */
+  margin-left: max(0px, min(calc((100% - var(--ink-measure)) / 2), calc(100% - var(--ink-measure) - 272px)));
+  margin-right: 0;
+}
+.rail { position: absolute; top: 0; left: calc(100% + 32px); width: 240px; }
 /* 源码面板打开时给正文让位 */
 .page[data-source] { padding-right: calc(min(380px, 40vw) + 48px); }
 .side {

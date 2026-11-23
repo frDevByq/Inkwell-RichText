@@ -15,6 +15,8 @@ export type BlockOp =
   | { op: 'delete'; id: BlockId }
   | { op: 'move'; id: BlockId; after: BlockId | 'start' | 'end' }
   | { op: 'setAttrs'; id: BlockId; attrs: Record<string, unknown> }
+  /** 评论（需要协作文档）：锚定到块内的 quote（须能找到；省略时锚定整块），body 为第一条消息 */
+  | { op: 'comment'; anchor: { id: BlockId; quote?: string }; body: string }
 
 export interface ApplyOptions {
   /** 写入方标识，作为事务 meta `inkOrigin`（M4 用于作者归属与身份色） */
@@ -22,8 +24,16 @@ export interface ApplyOptions {
 }
 
 export interface ApplyResult {
-  /** 每个操作新产生的块 ID（insert / replace 才有） */
+  /** 每个操作新产生的块 ID（insert / replace 才有）；comment 操作是新线程的 ID */
   ids: BlockId[][]
+}
+
+/** comment 操作的落地：位置是整批操作提交后文档里的 ProseMirror 坐标 */
+export interface CommentRequest {
+  id: string
+  from: number
+  to: number
+  body: string
 }
 
 export class BlockOpError extends Error {
@@ -59,18 +69,23 @@ export interface BlocksHost {
   elements(): ElementMeta[]
   /** 提交事务（已设置 meta `inkOrigin`） */
   dispatch(tr: Transaction): void
+  /** 写评论；不提供时 comment 操作报错。在 dispatch 之后调用 */
+  comment?(requests: CommentRequest[]): void
 }
 
 /** 编辑器上的块 API */
-export function createBlocks(editor: Editor): BlocksApi {
+export function createBlocks(editor: Editor, extra: Pick<BlocksHost, 'comment'> = {}): BlocksApi {
   return createBlocksFor({
     schema: editor.schema,
     state: () => editor.state,
     markdown: () => markdownOf(editor),
     elements: () => getElements(editor),
     dispatch: (tr) => editor.view.dispatch(tr),
+    ...extra,
   })
 }
+
+const commentId = () => `c_${Math.random().toString(36).slice(2, 10)}`
 
 export function createBlocksFor(host: BlocksHost): BlocksApi {
   const md = host.markdown
@@ -175,7 +190,27 @@ export function createBlocksFor(host: BlocksHost): BlocksApi {
     })
   }
 
-  function run(tr: Transaction, op: BlockOp): BlockId[] {
+  /** 块内纯文本的命中位置（只在单个文本块内匹配；行内原子节点用 ￼ 占位） */
+  const findText = (node: PMNode, pos: number, find: string) => {
+    const hits: { from: number; to: number }[] = []
+    const scan = (child: PMNode, start: number) => {
+      const text = child.textBetween(0, child.content.size, undefined, '￼')
+      for (let i = text.indexOf(find); i >= 0; i = text.indexOf(find, i + find.length)) hits.push({ from: start + i, to: start + i + find.length })
+    }
+    if (node.isTextblock) scan(node, pos + 1)
+    else
+      node.descendants((child, offset) => {
+        if (!child.isTextblock) return true
+        scan(child, pos + 1 + offset + 1)
+        return false
+      })
+    return hits
+  }
+
+  /** comment 操作先记下位置，整批提交后再按最终文档映射 */
+  type Pending = CommentRequest & { tr: number }
+
+  function run(tr: Transaction, op: BlockOp, pending: Pending[]): BlockId[] {
     switch (op.op) {
       case 'insert': {
         const pos = insertPos(tr, op.after)
@@ -194,23 +229,7 @@ export function createBlocksFor(host: BlocksHost): BlocksApi {
       case 'patch': {
         if (!op.find) throw new Error('find 不能为空')
         const { node, pos } = locate(tr, op.id)
-        const hits: { from: number; to: number }[] = []
-        node.descendants((child, offset) => {
-          if (!child.isTextblock) return true
-          // 只在单个文本块内匹配；行内原子节点占一个位置，用 ￼ 占位
-          const start = pos + 1 + offset + 1
-          const text = child.textBetween(0, child.content.size, undefined, '￼')
-          for (let i = text.indexOf(op.find); i >= 0; i = text.indexOf(op.find, i + op.find.length)) {
-            hits.push({ from: start + i, to: start + i + op.find.length })
-          }
-          return false
-        })
-        if (node.isTextblock) {
-          const text = node.textBetween(0, node.content.size, undefined, '￼')
-          for (let i = text.indexOf(op.find); i >= 0; i = text.indexOf(op.find, i + op.find.length)) {
-            hits.push({ from: pos + 1 + i, to: pos + 1 + i + op.find.length })
-          }
-        }
+        const hits = findText(node, pos, op.find)
         if (!hits.length) throw new Error(`块 ${op.id} 里找不到「${op.find}」`)
         if (hits.length > 1 && !op.all) throw new Error(`「${op.find}」在块 ${op.id} 里出现 ${hits.length} 次，请给出更长的片段或设置 all: true`)
         // 从后往前替换，前面的位置不受影响
@@ -244,6 +263,21 @@ export function createBlocksFor(host: BlocksHost): BlocksApi {
         tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...clean })
         return []
       }
+      case 'comment': {
+        if (!host.comment) throw new Error('评论需要协作文档')
+        if (!op.body.trim()) throw new Error('评论内容不能为空')
+        const { node, pos } = locate(tr, op.anchor.id)
+        let range: { from: number; to: number }
+        if (op.anchor.quote) {
+          const hits = findText(node, pos, op.anchor.quote)
+          if (!hits.length) throw new Error(`块 ${op.anchor.id} 里找不到「${op.anchor.quote}」`)
+          range = hits[0]!
+        } else if (node.isTextblock && node.content.size) range = { from: pos + 1, to: pos + node.nodeSize - 1 }
+        else range = { from: pos, to: pos + node.nodeSize }
+        const id = commentId()
+        pending.push({ id, ...range, body: op.body, tr: tr.steps.length })
+        return [id]
+      }
     }
   }
 
@@ -263,17 +297,24 @@ export function createBlocksFor(host: BlocksHost): BlocksApi {
     apply(ops, { origin = 'api' } = {}) {
       const tr = host.state().tr
       const ids: BlockId[][] = []
+      const pending: Pending[] = []
       ops.forEach((op, i) => {
         try {
-          ids.push(run(tr, op))
+          ids.push(run(tr, op, pending))
         } catch (e) {
           throw e instanceof BlockOpError ? e : new BlockOpError(e instanceof Error ? e.message : String(e), i, op)
         }
+      })
+      // 评论之后的操作可能挪动了文字：映射到最终文档
+      const comments = pending.map(({ tr: step, ...c }) => {
+        const m = tr.mapping.slice(step)
+        return { ...c, from: m.map(c.from, 1), to: m.map(c.to, -1) }
       })
       if (tr.docChanged) {
         tr.setMeta('inkOrigin', origin)
         host.dispatch(tr)
       }
+      if (comments.length) host.comment!(comments)
       return { ids }
     },
   }
