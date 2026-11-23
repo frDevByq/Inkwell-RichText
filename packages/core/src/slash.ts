@@ -12,6 +12,8 @@ export interface SlashCommand<Icon = unknown> {
   title: string
   description?: string
   icon?: Icon
+  /** 菜单右侧的提示，默认命令里是对应的 Markdown 快捷输入 */
+  shortcut?: string
   /** 额外检索词（英文、拼音缩写等） */
   keywords?: string[]
   group?: string
@@ -25,15 +27,15 @@ const block = (fn: (c: ReturnType<Editor['chain']>) => ReturnType<Editor['chain'
 
 export const defaultSlashCommands: SlashCommand<string>[] = [
   { id: 'paragraph', title: '正文', icon: '¶', group: '基础', keywords: ['text', 'p'], run: block((c) => c.setParagraph()) },
-  { id: 'h1', title: '一级标题', icon: 'H1', group: '基础', keywords: ['h1', 'heading'], run: block((c) => c.setHeading({ level: 1 })) },
-  { id: 'h2', title: '二级标题', icon: 'H2', group: '基础', keywords: ['h2', 'heading'], run: block((c) => c.setHeading({ level: 2 })) },
-  { id: 'h3', title: '三级标题', icon: 'H3', group: '基础', keywords: ['h3', 'heading'], run: block((c) => c.setHeading({ level: 3 })) },
-  { id: 'bullet', title: '无序列表', icon: '•', group: '列表', keywords: ['ul', 'list', 'bullet'], run: block((c) => c.toggleBulletList()) },
-  { id: 'ordered', title: '有序列表', icon: '1.', group: '列表', keywords: ['ol', 'list', 'ordered'], run: block((c) => c.toggleOrderedList()) },
-  { id: 'task', title: '待办', icon: '☐', group: '列表', keywords: ['todo', 'task', 'checkbox'], run: block((c) => c.toggleTaskList()) },
-  { id: 'quote', title: '引用', icon: '❝', group: '块', keywords: ['quote', 'blockquote'], run: block((c) => c.toggleBlockquote()) },
-  { id: 'code', title: '代码块', icon: '</>', group: '块', keywords: ['code', 'pre'], run: block((c) => c.toggleCodeBlock()) },
-  { id: 'divider', title: '分割线', icon: '—', group: '块', keywords: ['hr', 'divider', 'line'], run: block((c) => c.setHorizontalRule()) },
+  { id: 'h1', shortcut: '#', title: '一级标题', icon: 'H1', group: '基础', keywords: ['h1', 'heading'], run: block((c) => c.setHeading({ level: 1 })) },
+  { id: 'h2', shortcut: '##', title: '二级标题', icon: 'H2', group: '基础', keywords: ['h2', 'heading'], run: block((c) => c.setHeading({ level: 2 })) },
+  { id: 'h3', shortcut: '###', title: '三级标题', icon: 'H3', group: '基础', keywords: ['h3', 'heading'], run: block((c) => c.setHeading({ level: 3 })) },
+  { id: 'bullet', shortcut: '-', title: '无序列表', icon: '•', group: '列表', keywords: ['ul', 'list', 'bullet'], run: block((c) => c.toggleBulletList()) },
+  { id: 'ordered', shortcut: '1.', title: '有序列表', icon: '1.', group: '列表', keywords: ['ol', 'list', 'ordered'], run: block((c) => c.toggleOrderedList()) },
+  { id: 'task', shortcut: '[]', title: '待办', icon: '☐', group: '列表', keywords: ['todo', 'task', 'checkbox'], run: block((c) => c.toggleTaskList()) },
+  { id: 'quote', shortcut: '>', title: '引用', icon: '❝', group: '块', keywords: ['quote', 'blockquote'], run: block((c) => c.toggleBlockquote()) },
+  { id: 'code', shortcut: '```', title: '代码块', icon: '</>', group: '块', keywords: ['code', 'pre'], run: block((c) => c.toggleCodeBlock()) },
+  { id: 'divider', shortcut: '---', title: '分割线', icon: '—', group: '块', keywords: ['hr', 'divider', 'line'], run: block((c) => c.setHorizontalRule()) },
 ]
 
 function score(cmd: SlashCommand<unknown>, q: string): number {

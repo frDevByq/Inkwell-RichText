@@ -1,6 +1,5 @@
 import {
   type ColorScheme,
-  defaultSlashCommands,
   inkwellKit,
   type MotionConfig,
   resolveMotion,
@@ -8,6 +7,7 @@ import {
   type ThemeInput,
   themeToCssVars,
 } from '@inkwell/core'
+import { defaultSlashCommands } from './slash/commands'
 import type { Content, Editor, Extensions } from '@tiptap/core'
 import { useEditor } from '@tiptap/react'
 import {

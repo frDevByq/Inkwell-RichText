@@ -26,8 +26,8 @@ export {
   type InkwellComponents,
   type InkwellContextValue,
 } from './context'
+export { defaultSlashCommands } from './slash/commands'
 export {
-  defaultSlashCommands,
   filterSlashCommands,
   lightTokens,
   darkTokens,
