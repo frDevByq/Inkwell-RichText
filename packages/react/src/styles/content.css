@@ -1,12 +1,14 @@
 /* 颜色令牌注册为可插值的自定义属性，主题切换时所有用到它们的地方一起过渡 */
-@property --ink-paper { syntax: '<color>'; inherits: true; initial-value: #faf9f6; }
-@property --ink-ink { syntax: '<color>'; inherits: true; initial-value: #1c1b19; }
-@property --ink-ink2 { syntax: '<color>'; inherits: true; initial-value: #6b6862; }
-@property --ink-ink3 { syntax: '<color>'; inherits: true; initial-value: #a8a49c; }
-@property --ink-accent { syntax: '<color>'; inherits: true; initial-value: #0b7fc2; }
+@property --ink-paper { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --ink-ink { syntax: '<color>'; inherits: true; initial-value: #1d1e22; }
+@property --ink-ink2 { syntax: '<color>'; inherits: true; initial-value: #5c6066; }
+@property --ink-ink3 { syntax: '<color>'; inherits: true; initial-value: #9a9ea5; }
+@property --ink-accent { syntax: '<color>'; inherits: true; initial-value: #226cac; }
 @property --ink-agent { syntax: '<color>'; inherits: true; initial-value: #7a5af8; }
 @property --ink-line { syntax: '<color>'; inherits: true; initial-value: rgb(0 0 0 / 0.06); }
 @property --ink-highlight { syntax: '<color>'; inherits: true; initial-value: #fff1b8; }
+@property --ink-quote { syntax: '<color>'; inherits: true; initial-value: #96aed1; }
+@property --ink-cell-border { syntax: '<color>'; inherits: true; initial-value: transparent; }
 
 .ink-root {
   --ink-color-dur: 0.5s;
@@ -14,7 +16,8 @@
     --ink-paper var(--ink-color-dur) ease, --ink-ink var(--ink-color-dur) ease,
     --ink-ink2 var(--ink-color-dur) ease, --ink-ink3 var(--ink-color-dur) ease,
     --ink-accent var(--ink-color-dur) ease, --ink-agent var(--ink-color-dur) ease,
-    --ink-line var(--ink-color-dur) ease, --ink-highlight var(--ink-color-dur) ease;
+    --ink-line var(--ink-color-dur) ease, --ink-highlight var(--ink-color-dur) ease,
+    --ink-quote var(--ink-color-dur) ease, --ink-cell-border var(--ink-color-dur) ease;
   color-scheme: light;
   background: var(--ink-paper);
   color: var(--ink-ink);
@@ -81,8 +84,9 @@
 
 .ink-editor blockquote {
   padding-left: 1em;
-  border-left: 3px solid color-mix(in srgb, var(--ink-ink) 14%, transparent);
+  border-left: 3px solid var(--ink-quote);
   color: var(--ink-ink2);
+  font-style: var(--ink-quote-style, normal);
 }
 .ink-editor blockquote > * + * { margin-top: 0.4em; }
 
@@ -350,14 +354,15 @@
   position: relative;
   min-width: 4em;
   padding: 0.45em 0.7em;
-  border: 1px solid color-mix(in srgb, var(--ink-ink) 11%, transparent);
+  border: 1px solid var(--ink-cell-border);
+  border-block-color: color-mix(in srgb, var(--ink-ink) 12%, transparent);
   vertical-align: top;
   box-sizing: border-box;
   transition: background-color 0.2s;
 }
 .ink-editor :is(td, th) > * + * { margin-top: 0.3em; }
 .ink-editor th {
-  background: color-mix(in srgb, var(--ink-ink) 3.5%, transparent);
+  background: color-mix(in srgb, var(--ink-ink) 2.5%, transparent);
   font-weight: 600;
   text-align: left;
 }

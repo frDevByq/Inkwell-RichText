@@ -66,6 +66,7 @@ export {
   type InkCodeBlockAttrs,
   lightTokens,
   darkTokens,
+  themes,
   motionPresets,
   type ColorScheme,
   type MotionConfig,
@@ -73,6 +74,7 @@ export {
   type ResolvedMotion,
   type SlashContext,
   type ThemeInput,
+  type ThemeName,
   type ThemeTokens,
   type TypingStyle,
 } from '@inkwell/core'

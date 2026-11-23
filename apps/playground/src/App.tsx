@@ -7,9 +7,10 @@ import {
   type InkwellHandle,
   type MotionPreset,
   Pressable,
+  type ThemeName,
 } from '@inkwell/react'
 import { LayoutGroup, motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ProgressBlock } from './ProgressBlock'
 import { seed } from './seed'
 
@@ -91,6 +92,8 @@ const codeBlock: InkCodeBlockOptions = {
 
 export function App() {
   const [scheme, setScheme] = useState<ColorScheme>('light')
+  const [themeName, setThemeName] = useState<ThemeName>('clear')
+  const theme = useMemo(() => ({ base: themeName }), [themeName])
   const [preset, setPreset] = useState<MotionPreset>('gentle')
   const [timeScale, setTimeScale] = useState(1.15)
   const [mode, setMode] = useState<'edit' | 'read'>('edit')
@@ -108,6 +111,7 @@ export function App() {
       className="app"
       defaultContent={seed}
       colorScheme={scheme}
+      theme={theme}
       motion={{ preset, timeScale }}
       autofocus="end"
       contextMenu={contextMenu}
@@ -122,6 +126,15 @@ export function App() {
           <span className="mark-en">Inkwell · playground</span>
         </div>
         <div className="controls">
+          <Segmented
+            label="主题"
+            value={themeName}
+            onChange={setThemeName}
+            options={[
+              { value: 'clear', label: 'clear' },
+              { value: 'paper', label: 'paper' },
+            ]}
+          />
           <Segmented
             label="配色"
             value={scheme}

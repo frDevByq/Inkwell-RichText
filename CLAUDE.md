@@ -8,7 +8,7 @@
 - **定制走 props / 插槽 / 主题令牌**，不做设置面板。
 - **所有变化都有弹簧动画**（含形变、布局变化），参数来自 `motion` prop；必须尊重 `reducedMotion`。
 - 组件库不调用 LLM，只提供 Agent 的「手」。
-- 样式：CSS 变量（`--ink-*`）+ CSS Modules，不引入 Tailwind。默认强调色 `#0B7FC2`。
+- 样式：CSS 变量（`--ink-*`）+ CSS Modules，不引入 Tailwind。默认主题 `clear`（白底、强调色 `#226CAC`），另有 `paper`（暖白、`#0B7FC2`），`theme.base` 切换。
 - 默认主题：不用渐变、不用深阴影、不嵌套卡片，单一强调色。
 
 ## 工程

@@ -11,16 +11,22 @@ describe('theme', () => {
   it('顶层覆盖亮暗都生效，dark 只覆盖暗色', () => {
     const input = { accent: '#123456', dark: { paper: '#000000' } }
     expect(resolveTheme(input, 'light').accent).toBe('#123456')
-    expect(resolveTheme(input, 'light').paper).toBe('#FAF9F6')
+    expect(resolveTheme(input, 'light').paper).toBe('#FFFFFF')
     expect(resolveTheme(input, 'dark').paper).toBe('#000000')
     expect(resolveTheme(input, 'dark').accent).toBe('#123456')
   })
+  it('base 切换内置主题，覆盖仍生效', () => {
+    expect(resolveTheme({ base: 'paper' }, 'light').paper).toBe('#FAF9F6')
+    expect(resolveTheme({ base: 'paper', accent: '#123456' }, 'dark').accent).toBe('#123456')
+    expect(themeToCssVars(resolveTheme({ base: 'paper' }, 'light'))).not.toHaveProperty('--ink-base')
+  })
   it('生成 CSS 变量', () => {
     const vars = themeToCssVars(resolveTheme({}, 'light'))
-    expect(vars['--ink-accent']).toBe('#0B7FC2')
+    expect(vars['--ink-accent']).toBe('#226CAC')
     expect(vars['--ink-font-size']).toBe('16px')
     expect(vars['--ink-line-height']).toBe('1.75')
-    expect(vars['--ink-ink2']).toBe('#6B6862')
+    expect(vars['--ink-ink2']).toBe('#5C6066')
+    expect(vars['--ink-quote-style']).toBe('italic')
   })
 })
 
