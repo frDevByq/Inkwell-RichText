@@ -44,6 +44,7 @@
 .ink-custom-caret .ProseMirror { caret-color: transparent; }
 .ink-editor .ProseMirror ::selection { background: color-mix(in srgb, var(--ink-accent) 22%, transparent); }
 .ink-custom-selection .ProseMirror ::selection { background: transparent; }
+.ink-custom-selection .ProseMirror .ink-code ::selection { background: color-mix(in srgb, var(--ink-accent) 28%, transparent); }
 
 /* —— 自定义选区（Selection.tsx，逐行色块，弹簧驱动） —— */
 .ink-selection {

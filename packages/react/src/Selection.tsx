@@ -33,6 +33,8 @@ function measureLines(view: EditorView, from: number, to: number, origin: DOMRec
   const out: Box[] = []
   view.state.doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isTextblock) return true
+    // 代码块有不透明背景，会盖住正文下方的覆盖层；它内部用原生选区（content.css 里着色）
+    if (node.type.spec.code) return false
     const dom = view.nodeDOM(pos)
     if (!(dom instanceof HTMLElement)) return false
     const br = dom.getBoundingClientRect()
