@@ -1,0 +1,16 @@
+:root {
+  --ink-safe-top: 0px;
+  --ink-keyboard-inset: 0px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { overflow-x: hidden; }
+
+/* 全屏单栏；正文左右各 16px，顶部让出状态栏，底部让出键盘 */
+.host {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(var(--ink-safe-top) + 12px) 16px calc(var(--ink-keyboard-inset) + 24px);
+  overflow-x: hidden;
+}

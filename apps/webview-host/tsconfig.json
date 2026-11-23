@@ -1,0 +1,1 @@
+{"extends": "../../tsconfig.base.json", "compilerOptions": {"types": ["vite/client"], "allowImportingTsExtensions": true}, "include": ["src", "*.ts"]}

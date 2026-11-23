@@ -55,6 +55,34 @@ importers:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@22.20.7)(esbuild@0.28.2)
 
+  apps/webview-host:
+    dependencies:
+      '@inkwell/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      '@inkwell/webview':
+        specifier: workspace:*
+        version: link:../../packages/webview
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: ^6.3.0
+        version: 6.3.0(vite@8.3.8(@types/node@22.20.7)(esbuild@0.28.2))
+      vite:
+        specifier: ^8.3.8
+        version: 8.3.8(@types/node@22.20.7)(esbuild@0.28.2)
+
   packages/cli:
     dependencies:
       '@inkwell/collab':
@@ -292,6 +320,15 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+
+  packages/webview:
+    dependencies:
+      '@inkwell/collab':
+        specifier: workspace:*
+        version: link:../collab
+      yjs:
+        specifier: ^13.6.33
+        version: 13.6.33
 
 packages:
 

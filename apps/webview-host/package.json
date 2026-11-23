@@ -1,0 +1,23 @@
+{
+  "name": "webview-host",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5274 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@inkwell/react": "workspace:*",
+    "@inkwell/webview": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.3.8"
+  }
+}
