@@ -9,11 +9,12 @@ import {
   useFloating,
 } from '@floating-ui/react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useId, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useContextMenu, useInkwell } from '../context'
 import { Ripple } from '../Ripple'
 import s from './ContextMenu.module.css'
 import { MENU_ATTR } from './extension'
+import { SlidingHighlight } from './SlidingHighlight'
 
 const origin = (p: Placement) => {
   const [side, align] = p.split('-') as [string, string | undefined]
@@ -36,10 +37,10 @@ function Panel({ seq, level, anchor }: PanelProps) {
   if (live.open && live.seq === seq) frozen.current = live
   const menu = frozen.current
   const { motion: m } = useInkwell()
-  const hlId = useId()
   const items = menu.list(level)
   const active = menu.trail[level] ?? -1
   const itemEls = useRef<(HTMLElement | null)[]>([])
+  const menuRef = useRef<HTMLDivElement | null>(null)
   const sub = menu.trail.length > level + 1 ? items[active] : undefined
 
   const { refs, floatingStyles, placement } = useFloating({
@@ -79,7 +80,10 @@ function Panel({ seq, level, anchor }: PanelProps) {
   return (
     <>
       <motion.div
-        ref={refs.setFloating}
+        ref={(el) => {
+          refs.setFloating(el)
+          menuRef.current = el
+        }}
         className={s.menu}
         style={{ ...floatingStyles, transformOrigin: origin(placement) }}
         role="menu"
@@ -92,6 +96,12 @@ function Panel({ seq, level, anchor }: PanelProps) {
         onMouseDown={(e) => e.preventDefault()}
         onContextMenu={(e) => e.preventDefault()}
       >
+        <SlidingHighlight
+          container={menuRef}
+          index={active >= 0 && !items[active]?.disabled ? active : null}
+          className={s.highlight}
+          tone={items[active]?.item.danger ? 'danger' : undefined}
+        />
         {items.map((r, i) => (
           <div key={r.item.id} role="none">
             {r.separated && <div className={s.sep} role="separator" />}
@@ -104,6 +114,7 @@ function Panel({ seq, level, anchor }: PanelProps) {
               aria-disabled={r.disabled || undefined}
               aria-haspopup={r.children ? 'menu' : undefined}
               aria-expanded={r.children ? sub === r : undefined}
+              data-index={i}
               data-active={i === active || undefined}
               data-danger={r.item.danger || undefined}
               className={s.item}
@@ -116,7 +127,6 @@ function Panel({ seq, level, anchor }: PanelProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ ...spring, delay: m.enabled ? Math.min(i, 12) * 0.014 * m.timeScale : 0 }}
             >
-              {i === active && <motion.div layoutId={hlId} className={s.highlight} transition={spring} />}
               {!r.disabled && <Ripple />}
               <span className={s.icon}>{r.item.icon}</span>
               <span className={s.title}>{r.item.title}</span>

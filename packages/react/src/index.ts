@@ -9,6 +9,7 @@ export { Content as InkwellContent, type InkwellContentProps } from './Content'
 export { SlashMenu } from './slash/SlashMenu'
 export type { InkSlashCommand, SlashMenuState } from './slash/store'
 export { ContextMenu } from './menu/ContextMenu'
+export { SlidingHighlight, type SlidingHighlightProps } from './menu/SlidingHighlight'
 export { defaultContextMenuItems, formatShortcut } from './menu/items'
 export type {
   ContextMenuContext,

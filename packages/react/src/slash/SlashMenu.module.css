@@ -33,10 +33,6 @@
   color: var(--ink-ink3);
 }
 .highlight {
-  position: absolute;
-  top: 0;
-  left: 6px;
-  right: 6px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--ink-accent) 9%, transparent);
   pointer-events: none;

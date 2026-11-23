@@ -1,7 +1,8 @@
 import { autoUpdate, flip, FloatingPortal, offset, shift, size, useFloating } from '@floating-ui/react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useInkwell, useSlashMenu } from '../context'
+import { SlidingHighlight } from '../menu/SlidingHighlight'
 import { Ripple } from '../Ripple'
 import type { InkSlashCommand } from './store'
 import s from './SlashMenu.module.css'
@@ -11,8 +12,6 @@ export function SlashMenu() {
   const { open, items, index, rect, query, select, highlight } = useSlashMenu()
   const { root, motion: m } = useInkwell()
   const listRef = useRef<HTMLDivElement | null>(null)
-  // 单一高亮块：放在滚动列表里、按选中项的 offsetTop/offsetHeight 弹簧移动，避免被条目的 overflow 裁掉
-  const [hl, setHl] = useState<{ y: number; h: number } | null>(null)
 
   const { refs, floatingStyles } = useFloating({
     open,
@@ -38,10 +37,7 @@ export function SlashMenu() {
   }, [rect, refs])
 
   useLayoutEffect(() => {
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`)
-    if (!el) return setHl(null)
-    setHl({ y: el.offsetTop, h: el.offsetHeight })
-    el.scrollIntoView({ block: 'nearest' })
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [index, items, open])
 
   const groups = useMemo(() => {
@@ -73,14 +69,7 @@ export function SlashMenu() {
             onMouseDown={(e) => e.preventDefault()}
           >
             <div ref={listRef} className={s.list} role="listbox" aria-label="插入块">
-              {hl && items.length > 0 && (
-                <motion.div
-                  className={s.highlight}
-                  initial={false}
-                  animate={{ y: hl.y, height: hl.h }}
-                  transition={spring}
-                />
-              )}
+              <SlidingHighlight container={listRef} index={items.length ? index : null} className={s.highlight} />
               {items.length === 0 ? (
                 <div className={s.empty}>没有匹配「{query}」的指令</div>
               ) : (

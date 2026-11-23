@@ -15,8 +15,9 @@ import {
   useRole,
 } from '@floating-ui/react'
 import { AnimatePresence, motion } from 'motion/react'
-import { type ReactNode, useId, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { useInkwell } from '../context'
+import { SlidingHighlight } from '../menu/SlidingHighlight'
 import { Ripple } from '../Ripple'
 import s from './Dropdown.module.css'
 
@@ -53,7 +54,7 @@ export function Dropdown({ items, onSelect, trigger, triggerClassName, label, pl
   const [query, setQuery] = useState('')
   const listRef = useRef<(HTMLElement | null)[]>([])
   const inputRef = useRef<HTMLInputElement | null>(null)
-  const hlId = useId()
+  const scrollRef = useRef<HTMLDivElement | null>(null)
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -157,7 +158,13 @@ export function Dropdown({ items, onSelect, trigger, triggerClassName, label, pl
                     }}
                   />
                 )}
-                <div className={s.list}>
+                <div ref={scrollRef} className={s.list}>
+                  <SlidingHighlight
+                    container={scrollRef}
+                    index={active}
+                    className={s.highlight}
+                    tone={active != null && shown[active]?.danger ? 'danger' : undefined}
+                  />
                   {shown.length === 0 && <div className={s.empty}>无匹配项</div>}
                   {shown.map((it, i) => (
                     <div key={it.id} role="none">
@@ -170,12 +177,12 @@ export function Dropdown({ items, onSelect, trigger, triggerClassName, label, pl
                         tabIndex={i === active ? 0 : -1}
                         aria-selected={i === active}
                         aria-checked={it.checked}
+                        data-index={i}
                         data-active={i === active || undefined}
                         data-danger={it.danger || undefined}
                         className={s.item}
                         {...getItemProps({ onClick: () => choose(i) })}
                       >
-                        {i === active && <motion.div layoutId={hlId} className={s.highlight} transition={spring} />}
                         <Ripple />
                         {it.icon && <span className={s.icon}>{it.icon}</span>}
                         <span className={s.label}>{it.label}</span>

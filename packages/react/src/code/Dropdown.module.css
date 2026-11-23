@@ -35,6 +35,7 @@
   color: var(--ink-ink3);
 }
 .list {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -59,12 +60,11 @@
   outline: none;
 }
 .highlight {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--ink-accent) 10%, transparent);
+  transition: background-color 0.2s;
 }
-.item[data-danger] .highlight {
+.highlight[data-tone='danger'] {
   background: color-mix(in srgb, var(--ink-danger, #d4483b) 10%, transparent);
 }
 .icon {
