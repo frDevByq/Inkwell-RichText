@@ -29,13 +29,15 @@
     "react-dom": ">=18"
   },
   "dependencies": {
+    "@floating-ui/react": "^0.27.20",
     "@inkwell/core": "workspace:*",
+    "@tiptap/core": "^3.34.0",
+    "@tiptap/pm": "^3.34.0",
     "@tiptap/react": "^3.34.0",
     "@tiptap/suggestion": "^3.34.0",
-    "@floating-ui/react": "^0.27.20",
-    "motion": "^14.14.0",
-    "@tiptap/core": "^3.34.0",
-    "@tiptap/pm": "^3.34.0"
+    "katex": "^0.19.1",
+    "mermaid": "^12.3.0",
+    "motion": "^14.14.0"
   },
   "devDependencies": {
     "@types/react": "^19",

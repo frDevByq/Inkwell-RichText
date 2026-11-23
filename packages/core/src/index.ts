@@ -15,3 +15,5 @@ export {
   setCodeFolds,
   type InkCodeBlockAttrs,
 } from './extensions/codeBlock'
+export { BlockIdExtension, blockIdKey, createBlockId, findBlock, type BlockId, type BlockIdOptions } from './extensions/blockId'
+export * from './define'

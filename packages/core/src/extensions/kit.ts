@@ -4,9 +4,11 @@ import { TaskItem, TaskList } from '@tiptap/extension-list'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { Placeholder } from '@tiptap/extensions'
+import { TableKit } from '@tiptap/extension-table'
 import StarterKit from '@tiptap/starter-kit'
 import { common, createLowlight } from 'lowlight'
 import type { ResolvedMotion } from '../motion'
+import { BlockIdExtension } from './blockId'
 import { InkCodeBlock } from './codeBlock'
 import { InkFlip } from './flip'
 import { InkTyping } from './typing'
@@ -21,7 +23,7 @@ export interface InkwellKitOptions {
   codeBlockView?: NodeViewRenderer
 }
 
-/** 基础块、行内格式、Markdown 快捷输入（Tiptap 自带的输入规则）、FLIP 与输入动画 */
+/** 基础块、表格、块 ID、行内格式、Markdown 快捷输入（Tiptap 自带的输入规则）、FLIP 与输入动画 */
 export function inkwellKit({
   getMotion,
   placeholder = '输入 / 唤起菜单',
@@ -46,7 +48,9 @@ export function inkwellKit({
     Superscript,
     TaskList,
     TaskItem.configure({ nested: true }),
-    Placeholder.configure({ placeholder }),
+    TableKit.configure({ table: { resizable: true, cellMinWidth: 64, lastColumnResizable: false } }),
+    Placeholder.configure({ placeholder, includeChildren: false }),
+    BlockIdExtension,
     InkFlip.configure({ getMotion }),
     InkTyping.configure({ getMotion }),
   ]

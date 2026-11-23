@@ -15,6 +15,8 @@ export interface FlipOptions {
 
 interface Snap {
   pos: number
+  /** 块 ID：拖拽移动（删除 + 插入）后仍能对上同一个块 */
+  id: string | null
   size: number
   dom: HTMLElement
   rect: DOMRect
@@ -50,6 +52,7 @@ export const InkFlip = Extension.create<FlipOptions>({
     }
 
     const run = (el: HTMLElement, keyframes: Keyframe[], m: ResolvedMotion) => {
+      if (typeof el.animate !== 'function') return
       const key = JSON.stringify(m.spring)
       if (curve?.key !== key) curve = { key, ...springEasing(m.spring) }
       const a = el.animate(keyframes, { duration: curve.duration, easing: curve.easing })
@@ -69,7 +72,7 @@ export const InkFlip = Extension.create<FlipOptions>({
         if (!(dom instanceof HTMLElement)) return
         const rect = dom.getBoundingClientRect()
         if (rect.bottom < -vh * 0.5 || rect.top > vh * 1.5) return
-        snaps.push({ pos, size: node.nodeSize, dom, rect })
+        snaps.push({ pos, id: (node.attrs.id as string | null) ?? null, size: node.nodeSize, dom, rect })
       })
       return snaps
     }
@@ -80,8 +83,22 @@ export const InkFlip = Extension.create<FlipOptions>({
       const moved: { snap: Snap; dom: HTMLElement }[] = []
       const removed: Snap[] = []
       const seen = new Set<HTMLElement>()
+      const byId = new Map<string, number>()
+      v.state.doc.forEach((node, pos) => {
+        const id = node.attrs.id as string | null
+        if (id) byId.set(id, pos)
+      })
 
       for (const s of snaps) {
+        const idPos = s.id ? byId.get(s.id) : undefined
+        if (idPos !== undefined) {
+          const dom = v.nodeDOM(idPos)
+          if (dom instanceof HTMLElement && dom.parentElement === v.dom && !seen.has(dom)) {
+            seen.add(dom)
+            moved.push({ snap: s, dom })
+            continue
+          }
+        }
         const content = mapping.mapResult(s.pos + 1, 1)
         if (content.deletedAcross && !s.dom.isConnected) {
           removed.push(s)
@@ -165,7 +182,7 @@ export const InkFlip = Extension.create<FlipOptions>({
       new Plugin({
         key: flipKey,
         filterTransaction(tr) {
-          if (!view || !tr.docChanged) return true
+          if (!view || !tr.docChanged || tr.getMeta('inkNoLayout')) return true
           const m = getMotion()
           if (!m.layout?.enabled) return true
           if (!pending || performance.now() - pending.at > 100) {
