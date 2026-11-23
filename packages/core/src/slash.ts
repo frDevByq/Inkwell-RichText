@@ -35,6 +35,7 @@ export const defaultSlashCommands: SlashCommand<string>[] = [
   { id: 'task', shortcut: '[]', title: '待办', icon: '☐', group: '列表', keywords: ['todo', 'task', 'checkbox'], run: block((c) => c.toggleTaskList()) },
   { id: 'quote', shortcut: '>', title: '引用', icon: '❝', group: '块', keywords: ['quote', 'blockquote'], run: block((c) => c.toggleBlockquote()) },
   { id: 'code', shortcut: '```', title: '代码块', icon: '</>', group: '块', keywords: ['code', 'pre'], run: block((c) => c.toggleCodeBlock()) },
+  { id: 'table', title: '表格', icon: '▦', group: '块', keywords: ['table', 'biaoge', 'grid'], run: block((c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true })) },
   { id: 'divider', shortcut: '---', title: '分割线', icon: '—', group: '块', keywords: ['hr', 'divider', 'line'], run: block((c) => c.setHorizontalRule()) },
 ]
 

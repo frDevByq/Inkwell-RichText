@@ -76,6 +76,17 @@ const block = (
   },
 })
 
+const tableCmd = (id: string, title: string, icon: string, fn: (c: Chain) => Chain, group = 'row'): InkContextMenuItem => ({
+  id,
+  title,
+  icon,
+  group,
+  disabled: (c) => !fn(c.editor.can().chain()).run(),
+  run: (c) => {
+    fn(c.editor.chain().focus()).run()
+  },
+})
+
 export const defaultContextMenuItems: InkContextMenuItem[] = [
   { id: 'cut', title: '剪切', icon: '✂', shortcut: formatShortcut('Mod-x'), group: 'clipboard', hidden: (c) => empty(c) || readonly(c), run: exec('cut') },
   { id: 'copy', title: '复制', icon: '⧉', shortcut: formatShortcut('Mod-c'), group: 'clipboard', hidden: empty, run: exec('copy') },
@@ -128,7 +139,28 @@ export const defaultContextMenuItems: InkContextMenuItem[] = [
       block('ordered', '有序列表', '1.', (c) => c.toggleOrderedList(), (e) => e.isActive('orderedList')),
       block('task', '待办', '☐', (c) => c.toggleTaskList(), (e) => e.isActive('taskList')),
       block('quote', '引用', '❝', (c) => c.toggleBlockquote(), (e) => e.isActive('blockquote')),
+      { ...block('callout', '提示框', 'ℹ', (c) => c.wrapIn('callout'), (e) => e.isActive('callout')), hidden: (c) => !has(c.editor, 'callout') },
       block('code', '代码块', '</>', (c) => c.toggleCodeBlock(), (e) => e.isActive('codeBlock')),
+    ],
+  },
+  {
+    id: 'table',
+    title: '表格',
+    icon: '▦',
+    group: 'table',
+    hidden: (c) => readonly(c) || !c.editor.isActive('table'),
+    children: [
+      tableCmd('addRowBefore', '上方插入行', '↥', (c) => c.addRowBefore()),
+      tableCmd('addRowAfter', '下方插入行', '↧', (c) => c.addRowAfter()),
+      tableCmd('addColumnBefore', '左侧插入列', '↤', (c) => c.addColumnBefore(), 'col'),
+      tableCmd('addColumnAfter', '右侧插入列', '↦', (c) => c.addColumnAfter(), 'col'),
+      tableCmd('mergeCells', '合并单元格', '⊞', (c) => c.mergeCells(), 'cell'),
+      tableCmd('splitCell', '拆分单元格', '⊟', (c) => c.splitCell(), 'cell'),
+      tableCmd('toggleHeaderRow', '切换标题行', '▤', (c) => c.toggleHeaderRow(), 'header'),
+      tableCmd('toggleHeaderColumn', '切换标题列', '▥', (c) => c.toggleHeaderColumn(), 'header'),
+      { ...tableCmd('deleteRow', '删除行', '⌫', (c) => c.deleteRow(), 'delete'), danger: true },
+      { ...tableCmd('deleteColumn', '删除列', '⌫', (c) => c.deleteColumn(), 'delete'), danger: true },
+      { ...tableCmd('deleteTable', '删除表格', '⌦', (c) => c.deleteTable(), 'delete'), danger: true },
     ],
   },
   {

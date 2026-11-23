@@ -1,0 +1,226 @@
+import type { Editor } from '@tiptap/core'
+import type { Node as PMNode } from '@tiptap/pm/model'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
+import { animate, motion, useMotionValue } from 'motion/react'
+import { type DragEvent, type MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from 'react'
+import { useInkwell } from '../context'
+import { resolveMenuItems } from '../menu/store'
+import s from './BlockHandle.module.css'
+
+interface Target {
+  pos: number
+  node: PMNode
+  dom: HTMLElement
+}
+
+const GUTTER = 72
+
+/** 光标所在位置的顶层块 */
+function blockAt(editor: Editor, y: number): Target | null {
+  const view = editor.view
+  let hit: Target | null = null
+  view.state.doc.forEach((node, pos) => {
+    if (hit) return
+    const dom = view.nodeDOM(pos)
+    if (!(dom instanceof HTMLElement)) return
+    const r = dom.getBoundingClientRect()
+    // 块之间的外边距也算在下一个块上，避免手柄在缝隙里闪烁
+    if (y < r.bottom + 6) hit = { pos, node, dom }
+  })
+  return hit
+}
+
+/** 手柄与块首行垂直居中 */
+function firstLineCenter(dom: HTMLElement): number {
+  const cs = getComputedStyle(dom)
+  const lh = parseFloat(cs.lineHeight)
+  const pt = parseFloat(cs.paddingTop) || 0
+  if (!Number.isFinite(lh) || dom.classList.contains('ink-el-host') || dom.tagName === 'TABLE' || dom.classList.contains('tableWrapper')) {
+    return Math.min(16, dom.getBoundingClientRect().height / 2)
+  }
+  return pt + lh / 2
+}
+
+/**
+ * 块拖拽柄：悬停顶层块时出现在左侧，弹簧跟随。
+ * `+` 在下方插入段落并唤起斜杠菜单；`⋮⋮` 拖动排序（ProseMirror 原生拖放，FLIP 引擎负责位移动画），单击打开块菜单。
+ */
+export function BlockHandle({ host }: { host: HTMLElement }) {
+  const { editor, motion: m, contextMenu, blockMenu } = useInkwell()
+  const [target, setTarget] = useState<Target | null>(null)
+  const [visible, setVisible] = useState(false)
+  const y = useMotionValue(0)
+  const placed = useRef(false)
+  const targetRef = useRef<Target | null>(null)
+  targetRef.current = target
+  const dragging = useRef(false)
+
+  useEffect(() => {
+    let frame = 0
+    let last: { x: number; y: number } | null = null
+    const update = () => {
+      frame = 0
+      if (!last || dragging.current) return
+      const r = host.getBoundingClientRect()
+      const inside = last.x >= r.left - GUTTER && last.x <= r.right && last.y >= r.top && last.y <= r.bottom
+      if (!inside || !editor.isEditable || contextMenu.state.open) {
+        setVisible(false)
+        return
+      }
+      const t = blockAt(editor, last.y)
+      if (!t) {
+        setVisible(false)
+        return
+      }
+      const br = t.dom.getBoundingClientRect()
+      const top = br.top - r.top + firstLineCenter(t.dom)
+      if (!placed.current || !m.enabled) {
+        y.set(top)
+        placed.current = true
+      } else if (Math.abs(y.get() - top) > 0.5) {
+        animate(y, top, { type: 'spring', ...m.spring })
+      }
+      setTarget((prev) => (prev?.dom === t.dom && prev.pos === t.pos ? prev : t))
+      setVisible(true)
+    }
+    const onMove = (e: MouseEvent) => {
+      last = { x: e.clientX, y: e.clientY }
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    // 打字时隐藏，鼠标再动时出现
+    const onKey = () => setVisible(false)
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    document.addEventListener('mousemove', onMove)
+    window.addEventListener('scroll', onScroll, true)
+    editor.view.dom.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousemove', onMove)
+      window.removeEventListener('scroll', onScroll, true)
+      editor.view.dom.removeEventListener('keydown', onKey)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [editor, host, m, y, contextMenu])
+
+  // 文档变化后块的位置会动（FLIP），手柄先藏起来，等鼠标再动
+  useEffect(() => {
+    const hide = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+      if (transaction.docChanged && !dragging.current) setVisible(false)
+    }
+    editor.on('transaction', hide)
+    return () => {
+      editor.off('transaction', hide)
+    }
+  }, [editor])
+
+  /** 重新确认目标仍在文档中，返回最新位置 */
+  const resolve = (): Target | null => {
+    const t = targetRef.current
+    if (!t) return null
+    const view = editor.view
+    if (t.pos < view.state.doc.content.size && view.nodeDOM(t.pos) === t.dom) {
+      return { ...t, node: view.state.doc.nodeAt(t.pos)! }
+    }
+    return null
+  }
+
+  const onAdd = (e: ReactMouseEvent) => {
+    const t = resolve()
+    if (!t) return
+    const view = editor.view
+    const above = e.altKey
+    const at = above ? t.pos : t.pos + t.node.nodeSize
+    const para = editor.schema.nodes.paragraph!.create()
+    // 当前块是空段落：直接在里面唤起斜杠菜单
+    const reuse = !above && t.node.type.name === 'paragraph' && t.node.content.size === 0
+    let tr = view.state.tr
+    let cursor = t.pos + 1
+    if (!reuse) {
+      tr = tr.insert(at, para)
+      cursor = at + 1
+    }
+    tr = tr.setSelection(TextSelection.create(tr.doc, cursor))
+    view.dispatch(tr.scrollIntoView())
+    view.focus()
+    // 亲手输入的 `/` 才会唤起菜单：这里模拟一次输入
+    view.dispatch(view.state.tr.insertText('/'))
+  }
+
+  const onDragStart = (e: DragEvent) => {
+    const t = resolve()
+    if (!t || !e.dataTransfer) return
+    const view = editor.view
+    const sel = NodeSelection.create(view.state.doc, t.pos)
+    view.dispatch(view.state.tr.setSelection(sel))
+    const slice = sel.content()
+    const { dom, text } = view.serializeForClipboard(slice)
+    e.dataTransfer.clearData()
+    e.dataTransfer.setData('text/html', dom.innerHTML)
+    e.dataTransfer.setData('text/plain', text)
+    e.dataTransfer.effectAllowed = 'copyMove'
+    e.dataTransfer.setDragImage(t.dom, 0, 0)
+    // node：放下时据此删除原块（PM 内部 Dragging 结构，类型声明里没有这个字段）
+    view.dragging = { slice, move: true, node: sel } as typeof view.dragging
+    dragging.current = true
+  }
+
+  const onDragEnd = () => {
+    dragging.current = false
+    setVisible(false)
+  }
+
+  const onMenu = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    const t = resolve()
+    const fn = blockMenu()
+    if (!t || !fn) return
+    const view = editor.view
+    view.focus()
+    // 文本块：光标放进块里，「转换为」等命令作用于它；其余：选中整个节点
+    const sel = t.node.isTextblock
+      ? TextSelection.create(view.state.doc, t.pos + 1 + t.node.content.size)
+      : NodeSelection.create(view.state.doc, t.pos)
+    view.dispatch(view.state.tr.setSelection(sel))
+    const ctx = { editor, pos: t.pos, empty: true, target: t.dom, event: e.nativeEvent }
+    const items = resolveMenuItems(fn(ctx), ctx)
+    if (!items.length) return
+    const r = e.currentTarget.getBoundingClientRect()
+    contextMenu.show({ x: r.left, y: r.bottom + 4, items, ctx, keyboard: e.detail === 0 })
+  }
+
+  const spring = m.enabled ? { type: 'spring' as const, ...m.spring } : { duration: 0 }
+
+  return (
+    <motion.div
+      className={s.handle}
+      style={{ y }}
+      initial={false}
+      animate={{ opacity: visible ? 1 : 0, scale: visible ? 1 : 0.9 }}
+      transition={spring}
+      data-visible={visible || undefined}
+      contentEditable={false}
+      aria-hidden={!visible}
+    >
+      <button type="button" className={s.btn} aria-label="在下方插入（⌥ 点击插入到上方）" title="插入块" onClick={onAdd}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className={s.btn}
+        data-grip=""
+        draggable
+        aria-label="拖动排序，单击打开块菜单"
+        title="拖动排序 / 块菜单"
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onClick={onMenu}
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden>
+          {[7, 12, 17].flatMap((cy) => [9, 15].map((cx) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.5" />))}
+        </svg>
+      </button>
+    </motion.div>
+  )
+}

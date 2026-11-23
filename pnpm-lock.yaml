@@ -127,6 +127,9 @@ importers:
         specifier: ^14.14.0
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@tiptap/starter-kit':
+        specifier: 3.34.0
+        version: 3.34.0
       '@types/react':
         specifier: ^19
         version: 19.3.0

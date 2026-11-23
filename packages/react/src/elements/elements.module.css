@@ -1,0 +1,195 @@
+/* —— Callout —— */
+.callout {
+  --tone: var(--ink-accent);
+  display: flex;
+  gap: 0.6em;
+  padding: 0.75em 1em 0.75em 0.75em;
+  border-radius: var(--ink-radius);
+  background: color-mix(in srgb, var(--tone) 7%, var(--ink-paper));
+  transition: background-color 0.35s;
+}
+.callout[data-tone='tip'] { --tone: light-dark(#1f7a4d, #6fd3a0); }
+.callout[data-tone='warning'] { --tone: light-dark(#b7791f, #f0c060); }
+.callout[data-tone='danger'] { --tone: light-dark(#c53030, #ff8a80); }
+.callout[data-tone='note'] { --tone: var(--ink-ink2); }
+.calloutSide { flex: none; line-height: var(--ink-line-height); }
+.calloutBtn {
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-top: calc((var(--ink-line-height) - 1.6) * 0.5em);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.calloutBtn:hover { background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.calloutIcon { display: inline-block; font-size: 1.05em; line-height: 1; }
+.calloutBody { flex: 1; min-width: 0; }
+.calloutBody > * + * { margin-top: 0.4em; }
+
+/* —— 源码面板（公式 / Mermaid） —— */
+.source { overflow: hidden; }
+.sourceInner { padding-top: 8px; }
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 2.4em;
+  padding: 0.6em 0.8em;
+  border: 0;
+  border-radius: calc(var(--ink-radius) - 2px);
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink-ink) 4%, var(--ink-paper));
+  box-shadow: inset 0 0 0 1px var(--ink-line);
+  color: var(--ink-ink);
+  font: inherit;
+  font-size: 0.9em;
+  line-height: 1.6;
+  caret-color: var(--ink-accent);
+  transition: box-shadow 0.2s;
+}
+.textarea[data-mono] { font-family: var(--ink-font-mono); font-size: 0.85em; }
+.textarea:focus { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink-accent) 60%, transparent); }
+.textarea::placeholder { color: var(--ink-ink3); }
+.error {
+  overflow: hidden;
+  padding-top: 6px;
+  color: light-dark(#c53030, #ff8a80);
+  font-size: 0.8em;
+  line-height: 1.5;
+}
+.placeholder {
+  padding: 0.6em 0;
+  color: var(--ink-ink3);
+  font-size: 0.9em;
+  text-align: center;
+  user-select: none;
+}
+
+/* —— 公式 —— */
+.math {
+  padding: 0.4em 0.75em;
+  border-radius: var(--ink-radius);
+  transition: background-color 0.2s;
+}
+.math:hover,
+.math[data-editing] { background: color-mix(in srgb, var(--ink-ink) 3%, transparent); }
+.mathView { overflow-x: auto; overflow-y: hidden; cursor: pointer; text-align: center; }
+.mathView[data-empty] { display: none; }
+.mathView :global(math) { font-size: 1.15em; }
+.mathInline {
+  padding: 0 0.15em;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.mathInline:hover,
+.mathInline[data-editing] { background: color-mix(in srgb, var(--ink-accent) 10%, transparent); }
+.mathInline[data-error] { color: light-dark(#c53030, #ff8a80); }
+.mathInput {
+  margin-left: 0.3em;
+  padding: 0 0.35em;
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  background: var(--ink-paper);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink-accent) 60%, transparent);
+  color: var(--ink-ink);
+  font-family: var(--ink-font-mono);
+  font-size: 0.85em;
+  line-height: 1.5;
+  animation: ink-pop-in 0.22s ease-out;
+}
+@keyframes ink-pop-in { from { opacity: 0; transform: scale(0.9); } }
+
+/* —— Mermaid —— */
+.diagram {
+  padding: 0.75em;
+  border-radius: var(--ink-radius);
+  box-shadow: inset 0 0 0 1px var(--ink-line);
+  transition: box-shadow 0.2s;
+}
+.diagram[data-editing] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-accent) 35%, transparent); }
+.diagramView { display: flex; justify-content: center; overflow-x: auto; cursor: pointer; }
+.diagramView :global(svg) { max-width: 100%; height: auto; }
+.diagramView:empty { display: none; }
+
+/* —— 图片 —— */
+.figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.frame {
+  position: relative;
+  max-width: 100%;
+  border-radius: var(--ink-radius);
+  line-height: 0;
+  transition: box-shadow 0.2s;
+}
+.figure[data-selected] .frame { box-shadow: 0 0 0 2px var(--ink-accent); }
+.img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.frame[data-uploading] .img { opacity: 0.55; filter: saturate(0.6); transition: opacity 0.3s, filter 0.3s; }
+.frame[data-error] { box-shadow: 0 0 0 2px light-dark(#c53030, #ff8a80); }
+.uploading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ink-paper);
+  box-shadow: var(--ink-shadow);
+  color: var(--ink-ink2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.handle {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 44px;
+  max-height: 40%;
+  translate: 0 -50%;
+  border-radius: 3px;
+  background: var(--ink-paper);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-ink) 20%, transparent), 0 1px 4px rgb(0 0 0 / 0.12);
+  cursor: ew-resize;
+  opacity: 0;
+  transition: opacity 0.2s, scale 0.2s;
+  touch-action: none;
+}
+.handle[data-side='left'] { left: 8px; }
+.handle[data-side='right'] { right: 8px; }
+.frame:hover .handle,
+.figure[data-selected] .handle { opacity: 1; }
+.handle:active { scale: 1.15; }
+.size {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.caption,
+.captionText {
+  width: 100%;
+  margin-top: 0.5em;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink-ink2);
+  font: inherit;
+  font-size: 0.875em;
+  line-height: 1.6;
+  text-align: center;
+}
+.caption::placeholder { color: var(--ink-ink3); }

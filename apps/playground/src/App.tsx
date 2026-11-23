@@ -10,6 +10,7 @@ import {
 } from '@inkwell/react'
 import { LayoutGroup, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { ProgressBlock } from './ProgressBlock'
 import { seed } from './seed'
 
 function Segmented<T extends string>({
@@ -76,6 +77,11 @@ const contextMenu = (defaults: InkContextMenuItem[], ctx: ContextMenuContext): I
 ]
 
 /** 代码块「运行」示例：宿主自行实现，这里只打印并模拟 0.8s 耗时 */
+const extensions = [ProgressBlock]
+
+/** 上传示例：宿主自行实现（这里模拟 1s 延迟后返回本地预览地址）；不传 uploadFile 时图片内联为 data URL */
+const uploadFile = (file: File) => new Promise<string>((r) => setTimeout(() => r(URL.createObjectURL(file)), 1000))
+
 const codeBlock: InkCodeBlockOptions = {
   onRun: ({ code, language, title }) => {
     console.info('[playground] run', { title, language, code })
@@ -91,7 +97,9 @@ export function App() {
   const ref = useRef<InkwellHandle>(null)
 
   useEffect(() => {
-    ;(window as unknown as { __inkwell?: unknown }).__inkwell = ref.current?.editor
+    const w = window as unknown as { __inkwell?: unknown; __inkwellManual?: () => string }
+    w.__inkwell = ref.current?.editor
+    w.__inkwellManual = ref.current?.manual
   }, [])
 
   return (
@@ -104,6 +112,8 @@ export function App() {
       autofocus="end"
       contextMenu={contextMenu}
       codeBlock={codeBlock}
+      extensions={extensions}
+      uploadFile={uploadFile}
       editable={mode === 'edit'}
     >
       <header className="bar">
@@ -157,6 +167,9 @@ export function App() {
         </div>
       </header>
       <main className="page">
+        <aside className="side">
+          <Inkwell.Outline />
+        </aside>
         <Inkwell.Content />
       </main>
     </Inkwell.Root>

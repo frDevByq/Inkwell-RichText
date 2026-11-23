@@ -40,6 +40,12 @@ const icons: Record<string, ReactNode> = {
   ),
   quote: svg(<path d="M4 5v14M9 7h11M9 12h11M9 17h7" />),
   code: svg(<path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />),
+  table: svg(
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+      <path d="M3.5 10h17M3.5 15h17M10 10v9.5" />
+    </>,
+  ),
   divider: svg(<path d="M3 12h18M8 7l4-3 4 3M16 17l-4 3-4-3" />),
 }
 

@@ -2,7 +2,7 @@ import type { ResolvedMotion } from '@inkwell/core'
 import type { Editor } from '@tiptap/core'
 import { type ComponentType, createContext, useContext, useSyncExternalStore } from 'react'
 import type { InkCodeBlockOptions } from './code/options'
-import type { ContextMenuStore } from './menu/store'
+import type { ContextMenuContext, ContextMenuStore, InkContextMenuItem } from './menu/store'
 import type { SlashStore } from './slash/store'
 
 export interface InkwellComponents {
@@ -14,8 +14,12 @@ export interface InkwellComponents {
 export interface InkwellContextValue {
   editor: Editor
   motion: ResolvedMotion
+  /** 已解析的配色（system 已换成 light / dark） */
+  scheme: 'light' | 'dark'
   slash: SlashStore
   contextMenu: ContextMenuStore
+  /** 块菜单项（拖拽柄单击）；返回 null 表示关闭 */
+  blockMenu: () => ((ctx: ContextMenuContext) => InkContextMenuItem[]) | null
   components: InkwellComponents
   codeBlock: InkCodeBlockOptions
   /** 主题根节点，浮层 portal 到这里以继承 CSS 变量 */

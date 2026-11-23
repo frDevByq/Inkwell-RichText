@@ -1,11 +1,19 @@
 import './styles/content.css'
 import { Content } from './Content'
+import { Outline } from './block/Outline'
 import { Root } from './Root'
 
-export const Inkwell = { Root, Content }
+export const Inkwell = { Root, Content, Outline }
 
 export { Root as InkwellRoot, type InkwellRootProps, type InkwellHandle } from './Root'
 export { Content as InkwellContent, type InkwellContentProps } from './Content'
+export { Outline as InkwellOutline, useOutline, type InkwellOutlineProps, type OutlineItem } from './block/Outline'
+export { BlockHandle } from './block/BlockHandle'
+export { defaultBlockMenuItems } from './block/items'
+export { defineBlock, defineInline, defineMark, Editable, useEditable, type DefineBlockSpec, type DefineInlineSpec, type EditableProps, type ElementRenderProps } from './define'
+export * from './elements'
+export { SourcePanel, exitNode, selectNode } from './elements/SourcePanel'
+export type { HostOptions } from './host'
 export { SlashMenu } from './slash/SlashMenu'
 export type { InkSlashCommand, SlashMenuState } from './slash/store'
 export { ContextMenu } from './menu/ContextMenu'
@@ -38,6 +46,18 @@ export {
 } from './context'
 export { defaultSlashCommands } from './slash/commands'
 export {
+  createBlockId,
+  directiveAttrs,
+  elementManual,
+  elementMarkdown,
+  findBlock,
+  getElements,
+  normalizeAttrs,
+  type AttrSpec,
+  type AttrsSpec,
+  type AttrValues,
+  type BlockId,
+  type ElementMeta,
   filterSlashCommands,
   foldRanges,
   getCodeFolds,

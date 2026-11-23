@@ -12,7 +12,7 @@ import {
   wrappingInputRule,
 } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import type { SlashCommand } from './slash'
+import type { SlashCommand, SlashContext } from './slash'
 
 // —— 属性 ——
 
@@ -145,6 +145,8 @@ export interface SlashSpec<Icon = unknown> {
   group?: string
   /** 插入时的初始属性 */
   attrs?: Record<string, unknown>
+  /** 自定义插入动作（例如先弹出文件选择）；缺省直接插入元素 */
+  run?: (ctx: SlashContext) => void
 }
 
 export interface InputRuleSpec {
@@ -375,11 +377,11 @@ export function elementSlashCommands<Icon>(elements: ElementMeta[]): SlashComman
         keywords: s.keywords,
         group: s.group ?? '组件',
         shortcut: undefined,
-        run: ({ editor, range }) => {
+        run: s.run ?? (({ editor, range }) => {
           const attrs = { ...Object.fromEntries(Object.entries(e.attrs).map(([k, a]) => [k, defaultOf(a)])), ...normalizeAttrs(e.attrs, s.attrs ?? {}) }
           const content = e.content === 'blocks' ? [{ type: 'paragraph' }] : undefined
           editor.chain().focus().deleteRange(range).insertContent({ type: e.name, attrs, content }).run()
-        },
+        }),
       },
     ]
   })
