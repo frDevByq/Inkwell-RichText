@@ -4,6 +4,7 @@ import { type EditorState, NodeSelection, Plugin, PluginKey, TextSelection, type
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import katex from 'katex'
 import { useMemo } from 'react'
+import { mathBlockSpec, mathInlineSpec } from '@inkwell/core'
 import { defineBlock, defineInline } from '../define'
 import s from './elements.module.css'
 import { svgIcon } from './icon'
@@ -142,12 +143,8 @@ const mathIcon = svgIcon(<path d="M5 6h9M5 6l5 6-5 6h9M16 13l4 5M20 13l-4 5" />)
 
 /** 块级公式：`$$` 加空格；Markdown 为 `$$\n…\n$$` */
 export const MathBlock = defineBlock({
-  name: 'mathBlock',
-  attrs: { latex: { type: 'string', default: '', description: 'LaTeX 源码' } },
-  markdown: { directive: 'math' },
+  ...mathBlockSpec,
   slash: { title: '公式', icon: mathIcon, keywords: ['math', 'latex', 'katex', 'gongshi', 'gs'], group: '块' },
-  inputRule: { find: /^\$\$\s$/ },
-  agent: { description: '块级 LaTeX 公式（KaTeX 语法）', example: '$$\nE = mc^2\n$$' },
   render: function MathBlockView({ attrs, updateAttrs, selected, editable, editor, getPos }) {
     const latex = attrs.latex
     const { html, error } = useMemo(() => renderMath(latex, true), [latex])
@@ -184,11 +181,8 @@ export const MathBlock = defineBlock({
 
 /** 行内公式：输入 `$x^2$` 自动转换；点击或方向键移入时还原成 `$…$` 源码编辑，光标离开自动收回 */
 export const MathInline = defineInline({
-  name: 'mathInline',
-  attrs: { latex: { type: 'string', default: '', description: 'LaTeX 源码' } },
-  markdown: { directive: 'math' },
+  ...mathInlineSpec,
   slash: { title: '行内公式', icon: mathIcon, keywords: ['math', 'inline', 'hngs', 'hangnei'], group: '行内', attrs: { latex: 'x^2' } },
-  agent: { description: '行内 LaTeX 公式', example: '$x^2$' },
   extend: {
     addProseMirrorPlugins() {
       return [mathRawPlugin(this.type)]

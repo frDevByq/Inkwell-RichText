@@ -43,3 +43,40 @@ export {
 } from './comments'
 export { InkComments, commentsKey, type CommentsPluginState } from './commentsExtension'
 export { blocksInRanges, changedRanges } from './touched'
+export {
+  checkout,
+  docText,
+  FileConflict,
+  formatSyncReport,
+  importFile,
+  readDocId,
+  status,
+  sync,
+  SYNC_ORIGIN,
+  unknownTypes,
+  withDocId,
+  type BaseStore,
+  type CheckoutOptions,
+  type FileAdapter,
+  type Overlap,
+  type RemoteChange,
+  type SyncEnv,
+  type SyncIO,
+  type SyncOptions,
+  type SyncReport,
+  type WorkingCopy,
+  type WorkingCopyStatus,
+} from './sync'
+export { diffText, type TextEdit } from './textdiff'
+export {
+  decodeRecords,
+  encodeRecord,
+  fileSystemAccessIO,
+  inkFolderPersistence,
+  inkFolderTransport,
+  memoryInkIO,
+  type InkFolderPersistence,
+  type InkFolderTransportOptions,
+  type InkStoreIO,
+  type InkStoreOptions,
+} from './inkfolder'

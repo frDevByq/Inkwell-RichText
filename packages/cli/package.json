@@ -1,0 +1,29 @@
+{
+  "name": "@inkwell/cli",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "墨池命令行：.md 工作副本的 checkout / sync，供 Claude Code 等本机 Agent 使用",
+  "bin": {
+    "inkwell": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@inkwell/collab": "workspace:*",
+    "@inkwell/core": "workspace:*",
+    "@inkwell/markdown": "workspace:*",
+    "@tiptap/core": "3.34.0",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@types/node": "^22"
+  }
+}

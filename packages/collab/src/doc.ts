@@ -26,6 +26,8 @@ export interface InkwellDocOptions {
   user?: InkUser
   /** 自动版本快照：编辑后距上一个版本超过 interval（ms）时创建；false 关闭。默认 10 分钟 */
   autoVersion?: { interval?: number } | false
+  /** 载入后把当前用户登记进身份表，默认 true；命令行等只读或自行登记的场景关闭，避免每次运行都留下会话记录 */
+  register?: boolean
 }
 
 export interface Version {
@@ -131,9 +133,11 @@ export class InkwellDoc {
   private destroyed = false
   private versionTimer: ReturnType<typeof setTimeout> | undefined
   private dirty = false
+  private readonly register: boolean
 
-  constructor({ id, persistence, transports = [], user, autoVersion = {} }: InkwellDocOptions) {
+  constructor({ id, persistence, transports = [], user, autoVersion = {}, register = true }: InkwellDocOptions) {
     this.id = id
+    this.register = register
     this.fragment = this.ydoc.getXmlFragment('content')
     this.awareness = new Awareness(this.ydoc)
     this.user = resolveUser(user ?? { id: `u_${rid()}`, name: '我' }, 'human')
@@ -185,7 +189,7 @@ export class InkwellDoc {
       persistence.save(id, Y.encodeStateAsUpdate(this.ydoc)).catch(() => {})
     }
     if (this.destroyed) return
-    registerClient(this.ydoc, this.user)
+    if (this.register) registerClient(this.ydoc, this.user)
     for (const t of transports) this.disconnects.push(t.connect({ docId: id, doc: this.ydoc, awareness: this.awareness }))
   }
 
@@ -251,6 +255,24 @@ export class InkwellDoc {
   /** 接收进程内对等端的 update */
   applyUpdate(update: Uint8Array, origin: unknown): void {
     Y.applyUpdate(this.ydoc, update, origin)
+  }
+
+  /** 创建后再接入传输（例如用户选了文件夹之后）；载入完成后才连接。返回断开函数 */
+  connect(transport: Transport): () => void {
+    let off: (() => void) | null = null
+    let cancelled = false
+    void this.whenLoaded.then(() => {
+      if (cancelled || this.destroyed) return
+      off = transport.connect({ docId: this.id, doc: this.ydoc, awareness: this.awareness })
+      this.disconnects.push(off)
+    })
+    return () => {
+      cancelled = true
+      if (!off) return
+      off()
+      this.disconnects = this.disconnects.filter((d) => d !== off)
+      off = null
+    }
   }
 
   /**

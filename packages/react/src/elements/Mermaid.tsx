@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { useInkwell } from '../context'
+import { mermaidSpec } from '@inkwell/core'
 import { defineBlock } from '../define'
 import s from './elements.module.css'
 import { svgIcon } from './icon'
@@ -39,8 +40,7 @@ const DEFAULT = 'flowchart LR\n  A[想法] --> B[草稿]\n  B --> C{满意？}\n
 
 /** Mermaid 图表：`::mermaid{code="…"}`；选中时下方展开源码 */
 export const Mermaid = defineBlock({
-  name: 'mermaid',
-  attrs: { code: { type: 'string', default: '', description: 'Mermaid 源码' } },
+  ...mermaidSpec,
   slash: {
     title: 'Mermaid 图表',
     icon: svgIcon(
@@ -53,10 +53,6 @@ export const Mermaid = defineBlock({
     keywords: ['mermaid', 'diagram', 'chart', 'flow', 'liuchengtu', 'lct', 'tubiao'],
     group: '块',
     attrs: { code: DEFAULT },
-  },
-  agent: {
-    description: 'Mermaid 图表（flowchart / sequenceDiagram / gantt 等），Markdown 中写作 mermaid 代码块',
-    example: '```mermaid\nflowchart LR\n  A --> B\n```',
   },
   render: function MermaidView({ attrs, updateAttrs, selected, editable, editor, getPos }) {
     const { scheme } = useInkwell()

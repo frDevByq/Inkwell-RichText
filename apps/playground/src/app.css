@@ -162,3 +162,18 @@ body { min-height: 100vh; }
 .agent-reset { align-self: flex-start; border-color: var(--ink-line); color: var(--ink-ink3); }
 .agent-log { margin: 0; padding: 0; list-style: none; font: 12px/1.7 var(--ink-font-mono); color: var(--ink-ink3); }
 .agent-log li { padding: 2px 0; border-bottom: 1px solid var(--ink-line); word-break: break-all; }
+
+/* —— 外部 Agent：本机文件夹 —— */
+.folder { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ink-line); }
+.folder-name { align-self: center; color: var(--ink-ink2); font: 12px var(--ink-font-mono); }
+.folder-cmd {
+  margin: 0;
+  overflow: hidden;
+  padding: 8px 10px;
+  border: 1px solid var(--ink-line);
+  border-radius: 6px;
+  color: var(--ink-ink2);
+  font: 11.5px/1.7 var(--ink-font-mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+}

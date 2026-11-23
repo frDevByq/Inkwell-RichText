@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { springEasing } from '@inkwell/core'
 import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useInkwell } from '../context'
+import { imageSpec } from '@inkwell/core'
 import { defineBlock } from '../define'
 import { hostOf } from '../host'
 import s from './elements.module.css'
@@ -65,15 +66,7 @@ const MIN_W = 80
 
 /** 图片：拖入、粘贴、拖动两侧手柄缩放、说明文字。上传由宿主通过 Root 的 uploadFile 注入 */
 export const ImageBlock = defineBlock({
-  name: 'image',
-  attrs: {
-    src: { type: 'string', default: '' },
-    alt: { type: 'string', default: '' },
-    caption: { type: 'string', default: '', description: '图片下方的说明文字' },
-    width: { type: 'number', default: 0, min: 0, description: '显示宽度 px，0 为原始宽度（不超过正文列宽）' },
-    uploading: { type: 'boolean', default: false },
-    error: { type: 'boolean', default: false },
-  },
+  ...imageSpec,
   slash: {
     title: '图片',
     icon: svgIcon(
@@ -90,7 +83,6 @@ export const ImageBlock = defineBlock({
       pickImages(editor)
     },
   },
-  agent: { description: '图片，src 为地址，caption 为说明，width 为显示宽度（0 自适应）', example: '![说明](https://example.com/a.png)' },
   extend: {
     addProseMirrorPlugins() {
       const editor = this.editor

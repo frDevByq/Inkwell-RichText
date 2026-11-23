@@ -18,3 +18,4 @@ export {
 export { BlockIdExtension, blockIdKey, createBlockId, findBlock, type BlockId, type BlockIdOptions } from './extensions/blockId'
 export * from './define'
 export { InkAtomSelection, atomSelectionKey } from './extensions/atomSelection'
+export * from './elements'

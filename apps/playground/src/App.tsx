@@ -16,6 +16,7 @@ import {
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { annotate, bumpProgress, continueWriting, polish, replyToMention, summarize } from './agentDemo'
+import { useFolder } from './folder'
 import { ProgressBlock } from './ProgressBlock'
 import { seed } from './seed'
 
@@ -135,6 +136,8 @@ export function App() {
 
   // Agent 常驻（不随面板开关）：被 @ 时自动回复
   const [agent, setAgent] = useState<AgentPeer | null>(null)
+  // 放在顶层：切换面板时连接不断开
+  const folder = useFolder(doc)
   useEffect(() => {
     const a = ref.current?.agents.join({ id: 'agent_moxiao', name: '墨小助', color: '#7A5AF8' }) ?? null
     setAgent(a)
@@ -285,7 +288,7 @@ export function App() {
             >
               {source !== 'off' && <pre>{markdown}</pre>}
               {panel === 'versions' && <Inkwell.Versions />}
-              {panel === 'agent' && <AgentPanel agent={agent} log={log} push={push} />}
+              {panel === 'agent' && <AgentPanel agent={agent} log={log} push={push} folder={folder} />}
             </motion.aside>
           )}
         </AnimatePresence>
@@ -295,7 +298,17 @@ export function App() {
 }
 
 /** 模拟 Agent：宿主负责「脑」（这里是写死的脚本），组件库提供「手」（agents.join → AgentPeer） */
-function AgentPanel({ agent, log, push }: { agent: AgentPeer | null; log: string[]; push: (line: string) => void }) {
+function AgentPanel({
+  agent,
+  log,
+  push,
+  folder,
+}: {
+  agent: AgentPeer | null
+  log: string[]
+  push: (line: string) => void
+  folder: ReturnType<typeof useFolder>
+}) {
   const [busy, setBusy] = useState(false)
 
   const run = (fn: (a: AgentPeer, log: (s: string) => void) => Promise<void>) => async () => {
@@ -326,6 +339,7 @@ function AgentPanel({ agent, log, push }: { agent: AgentPeer | null; log: string
       <p className="agent-intro">
         选中文字后右键「添加评论」（或 <code>⌘⌥M</code>），在评论里 <code>@墨小助</code>，它会通过 <code>onMention</code> 流式回复。
       </p>
+      <FolderSection folder={folder} />
       <Pressable
         className="agent-btn agent-reset"
         onClick={async () => {
@@ -344,6 +358,56 @@ function AgentPanel({ agent, log, push }: { agent: AgentPeer | null; log: string
           ))}
         </AnimatePresence>
       </ol>
+    </div>
+  )
+}
+
+/** 外部 Agent（Claude Code）：文档接到本机文件夹，命令行 inkwell checkout / sync 读写 .md 工作副本 */
+function FolderSection({ folder }: { folder: ReturnType<typeof useFolder> }) {
+  const { state, connect, disconnect, docId } = folder
+  if (state.kind === 'unsupported') {
+    return <p className="agent-intro">外部 Agent：需要支持 File System Access 的浏览器（Chrome / Edge）把文档接到本机文件夹。</p>
+  }
+  return (
+    <div className="folder">
+      <p className="agent-intro">
+        外部 Agent（如 Claude Code）：把文档接到本机文件夹，再用命令行检出 <code>.md</code>，改完 <code>sync</code>，修改会带动画出现在这里。
+      </p>
+      <div className="agent-actions">
+        {state.kind === 'on' ? (
+          <>
+            <span className="folder-name" title="文档同步到这个文件夹的 .inkwell/docs/">
+              已连接 {state.name}/
+            </span>
+            <Pressable className="agent-btn agent-reset" onClick={() => void disconnect()}>
+              断开
+            </Pressable>
+          </>
+        ) : (
+          <Pressable className="agent-btn" onClick={() => void connect()}>
+            {state.kind === 'prompt' ? `重新连接 ${state.name}/` : '连接文件夹'}
+          </Pressable>
+        )}
+      </div>
+      <AnimatePresence initial={false}>
+        {state.kind === 'on' && (
+          <motion.pre
+            className="folder-cmd"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+          >
+            {`# 在 ${state.name}/ 里（选 apps/playground 时会读取其中的 inkwell.config.ts）
+pnpm --filter @inkwell/cli build
+alias inkwell="node <仓库>/packages/cli/dist/cli.js"
+inkwell checkout ${docId} notes/playground.md --as "Claude Code"
+# 改完 notes/playground.md 后
+inkwell sync notes/playground.md
+inkwell manual   # 给 Agent 的语法与工作流说明`}
+          </motion.pre>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
