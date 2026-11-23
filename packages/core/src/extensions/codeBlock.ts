@@ -1,4 +1,5 @@
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
+import type { NodeViewRenderer } from '@tiptap/core'
+import CodeBlockLowlight, { type CodeBlockLowlightOptions } from '@tiptap/extension-code-block-lowlight'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { type EditorState, Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
@@ -197,7 +198,18 @@ export interface InkCodeBlockAttrs {
  * 代码块：CodeBlockLowlight + 标题 / 主题 / 行号属性 + 按缩进折叠行（视图状态，不进文档）。
  * 需要 configure({ lowlight })。
  */
-export const InkCodeBlock = CodeBlockLowlight.extend({
+export interface InkCodeBlockOptions extends CodeBlockLowlightOptions {
+  /** 自定义 NodeView（React 层注入）；不再 extend 一层，避免 this.parent 链重复注册插件 */
+  nodeView: NodeViewRenderer | null
+}
+
+export const InkCodeBlock = CodeBlockLowlight.extend<InkCodeBlockOptions>({
+  addOptions() {
+    return { ...this.parent!(), nodeView: null }
+  },
+  addNodeView() {
+    return this.options.nodeView
+  },
   addAttributes() {
     return {
       ...this.parent?.(),

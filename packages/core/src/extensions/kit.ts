@@ -28,7 +28,6 @@ export function inkwellKit({
   lowlight,
   codeBlockView,
 }: InkwellKitOptions): Extensions {
-  const codeBlock = codeBlockView ? InkCodeBlock.extend({ addNodeView: () => codeBlockView }) : InkCodeBlock
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4, 5, 6] },
@@ -36,7 +35,12 @@ export function inkwellKit({
       dropcursor: { color: 'var(--ink-accent)', width: 2 },
       codeBlock: false,
     }),
-    codeBlock.configure({ lowlight: lowlight ?? createLowlight(common), enableTabIndentation: true, tabSize: 2 }),
+    InkCodeBlock.configure({
+      lowlight: lowlight ?? createLowlight(common),
+      enableTabIndentation: true,
+      tabSize: 2,
+      nodeView: codeBlockView ?? null,
+    }),
     Highlight,
     Subscript,
     Superscript,

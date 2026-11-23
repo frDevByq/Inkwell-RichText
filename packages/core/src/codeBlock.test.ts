@@ -3,6 +3,8 @@ import StarterKit from '@tiptap/starter-kit'
 import { TextSelection } from '@tiptap/pm/state'
 import { common, createLowlight } from 'lowlight'
 import { describe, expect, it } from 'vitest'
+import { inkwellKit } from './extensions/kit'
+import { resolveMotion } from './motion'
 import { codeFoldKey, foldRanges, getCodeFolds, hiddenLines, InkCodeBlock, setCodeFolds, toggleCodeFold } from './extensions/codeBlock'
 
 const sh = ['if [ -f a ]; then', '  echo 1', '  exit 1', 'fi', '', 'x'].join('\n')
@@ -64,5 +66,15 @@ describe('InkCodeBlock', () => {
     expect(getCodeFolds(e.state, block)).toEqual([0])
     e.view.dispatch(setCodeFolds(e.state, block, []))
     expect(getCodeFolds(e.state, block)).toEqual([])
+  })
+})
+
+describe('inkwellKit 代码块', () => {
+  it('注入 NodeView 时折叠插件只注册一次', () => {
+    const e = new Editor({
+      extensions: inkwellKit({ getMotion: () => resolveMotion(), codeBlockView: () => ({ dom: document.createElement('div') }) }),
+      content: '<pre><code>a</code></pre>',
+    })
+    expect(e.state.plugins.filter((p) => (p as unknown as { key: string }).key.startsWith('inkCodeFold')).length).toBe(1)
   })
 })
