@@ -1,6 +1,5 @@
 import {
   type ColorScheme,
-  elementManual,
   elementSlashCommands,
   getElements,
   inkwellKit,
@@ -10,6 +9,7 @@ import {
   type ThemeInput,
   themeToCssVars,
 } from '@inkwell/core'
+import { type BlocksApi, createBlocks, getMarkdown, markdownToJSON, setMarkdown, type ToMarkdownOptions } from '@inkwell/markdown'
 import { defaultSlashCommands } from './slash/commands'
 import type { Content, Editor, Extensions } from '@tiptap/core'
 import { ReactNodeViewRenderer, useEditor } from '@tiptap/react'
@@ -38,12 +38,20 @@ import { type InkSlashCommand, SlashStore } from './slash/store'
 
 export interface InkwellHandle {
   editor: Editor
-  /** 自定义元素手册（Markdown），供 Agent 理解 directive 与属性 */
+  /** Inkwell Markdown 语法说明 + 自定义元素手册，供 Agent 理解 directive 与属性 */
   manual: () => string
+  /** 当前文档 → Inkwell Markdown */
+  getMarkdown: (options?: ToMarkdownOptions) => string
+  /** 用 Markdown 替换整篇文档（进撤销历史） */
+  setMarkdown: (markdown: string) => void
+  /** 块级读写 API（与 Agent 共用） */
+  blocks: BlocksApi
 }
 
 export interface InkwellRootProps {
-  /** 初始内容（HTML 或 Tiptap JSON）。Markdown 的 defaultValue 在 M3 提供 */
+  /** 初始内容：Inkwell Markdown。优先于 defaultContent */
+  defaultValue?: string
+  /** 初始内容：HTML 或 Tiptap JSON */
   defaultContent?: Content
   theme?: ThemeInput
   colorScheme?: ColorScheme
@@ -88,6 +96,7 @@ function useMedia(query: string): boolean {
 }
 
 export function Root({
+  defaultValue,
   defaultContent,
   theme,
   colorScheme = 'light',
@@ -136,25 +145,31 @@ export function Root({
   const [slash] = useState(() => new SlashStore())
   const [menu] = useState(() => new ContextMenuStore())
 
+  // 扩展与初始内容只在创建时读取；Markdown 需要先拿到完整扩展列表才能解析
+  const [init] = useState(() => {
+    const exts: Extensions = [
+      ...inkwellKit({
+        getMotion: () => motionRef.current,
+        placeholder,
+        codeBlockView: ReactNodeViewRenderer(CodeBlockView),
+      }),
+      slashExtension(slash, () => commandsRef.current),
+      contextMenuExtension(menu, () => {
+        const cm = contextMenuRef.current
+        if (cm === false) return null
+        return (ctx) => (cm ? cm(defaultContextMenuItems, ctx) : defaultContextMenuItems)
+      }),
+      InkHost,
+      ...(elements ? elements(defaultElements) : defaultElements),
+      ...(extensions ?? []),
+    ]
+    return { extensions: exts, content: defaultValue != null ? markdownToJSON(defaultValue, exts) : defaultContent }
+  })
+
   const editor = useEditor(
     {
-      extensions: [
-        ...inkwellKit({
-          getMotion: () => motionRef.current,
-          placeholder,
-          codeBlockView: ReactNodeViewRenderer(CodeBlockView),
-        }),
-        slashExtension(slash, () => commandsRef.current),
-        contextMenuExtension(menu, () => {
-          const cm = contextMenuRef.current
-          if (cm === false) return null
-          return (ctx) => (cm ? cm(defaultContextMenuItems, ctx) : defaultContextMenuItems)
-        }),
-        InkHost,
-        ...(elements ? elements(defaultElements) : defaultElements),
-        ...(extensions ?? []),
-      ],
-      content: defaultContent,
+      extensions: init.extensions,
+      content: init.content,
       editable,
       autofocus,
       immediatelyRender: true,
@@ -177,7 +192,18 @@ export function Root({
     if (editor.isEditable !== editable) editor.setEditable(editable)
   }, [editor, editable])
 
-  useImperativeHandle(ref, () => ({ editor, manual: () => elementManual(getElements(editor)) }), [editor])
+  const blocks = useMemo(() => createBlocks(editor), [editor])
+  useImperativeHandle(
+    ref,
+    () => ({
+      editor,
+      blocks,
+      manual: blocks.manual,
+      getMarkdown: (options) => getMarkdown(editor, options),
+      setMarkdown: (markdown) => setMarkdown(editor, markdown),
+    }),
+    [editor, blocks],
+  )
 
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null)
   const ctx = useMemo<InkwellContextValue>(

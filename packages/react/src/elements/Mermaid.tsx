@@ -54,7 +54,10 @@ export const Mermaid = defineBlock({
     group: '块',
     attrs: { code: DEFAULT },
   },
-  agent: { description: 'Mermaid 图表，code 为 Mermaid 源码（flowchart / sequenceDiagram / gantt 等）' },
+  agent: {
+    description: 'Mermaid 图表（flowchart / sequenceDiagram / gantt 等），Markdown 中写作 mermaid 代码块',
+    example: '```mermaid\nflowchart LR\n  A --> B\n```',
+  },
   render: function MermaidView({ attrs, updateAttrs, selected, editable, editor, getPos }) {
     const { scheme } = useInkwell()
     const code = attrs.code

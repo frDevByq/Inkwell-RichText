@@ -31,6 +31,7 @@
   "dependencies": {
     "@floating-ui/react": "^0.27.20",
     "@inkwell/core": "workspace:*",
+    "@inkwell/markdown": "workspace:*",
     "@tiptap/core": "^3.34.0",
     "@tiptap/pm": "^3.34.0",
     "@tiptap/react": "^3.34.0",

@@ -9,8 +9,8 @@ import {
   Pressable,
   type ThemeName,
 } from '@inkwell/react'
-import { LayoutGroup, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ProgressBlock } from './ProgressBlock'
 import { seed } from './seed'
 
@@ -97,19 +97,34 @@ export function App() {
   const [preset, setPreset] = useState<MotionPreset>('gentle')
   const [timeScale, setTimeScale] = useState(1.15)
   const [mode, setMode] = useState<'edit' | 'read'>('edit')
+  const [source, setSource] = useState<'off' | 'md' | 'ids'>('off')
+  const [markdown, setMarkdownText] = useState('')
   const ref = useRef<InkwellHandle>(null)
 
   useEffect(() => {
-    const w = window as unknown as { __inkwell?: unknown; __inkwellManual?: () => string }
+    const w = window as unknown as Record<string, unknown>
     w.__inkwell = ref.current?.editor
     w.__inkwellManual = ref.current?.manual
+    w.__inkwellBlocks = ref.current?.blocks
+    w.__inkwellMarkdown = ref.current?.getMarkdown
   }, [])
+
+  // 源码面板：编辑时按帧刷新
+  const frame = useRef(0)
+  const refresh = useCallback(() => {
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => {
+      if (source !== 'off') setMarkdownText(ref.current?.getMarkdown({ ids: source === 'ids' }) ?? '')
+    })
+  }, [source])
+  useEffect(refresh, [refresh])
 
   return (
     <Inkwell.Root
       ref={ref}
       className="app"
-      defaultContent={seed}
+      defaultValue={seed}
+      onUpdate={refresh}
       colorScheme={scheme}
       theme={theme}
       motion={{ preset, timeScale }}
@@ -165,6 +180,16 @@ export function App() {
               { value: 'none', label: 'none' },
             ]}
           />
+          <Segmented
+            label="源码"
+            value={source}
+            onChange={setSource}
+            options={[
+              { value: 'off', label: '关' },
+              { value: 'md', label: 'MD' },
+              { value: 'ids', label: '带 ID' },
+            ]}
+          />
           <label className="scale">
             <span>timeScale</span>
             <input
@@ -184,6 +209,20 @@ export function App() {
           <Inkwell.Outline />
         </aside>
         <Inkwell.Content />
+        <AnimatePresence>
+          {source !== 'off' && (
+            <motion.aside
+              key="source"
+              className="source"
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 24 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+            >
+              <pre>{markdown}</pre>
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </main>
     </Inkwell.Root>
   )

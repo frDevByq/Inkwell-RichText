@@ -69,6 +69,26 @@ body { min-height: 100vh; }
 }
 @media (max-width: 1280px) { .side { display: none; } }
 
+/* —— Markdown 源码面板 —— */
+.source {
+  position: fixed;
+  top: 96px;
+  right: 28px;
+  bottom: 28px;
+  width: min(380px, calc(50% - var(--ink-measure) / 2 - 56px));
+  min-width: 260px;
+  overflow: auto;
+  padding-left: 20px;
+  border-left: 1px solid var(--ink-line);
+}
+.source pre {
+  margin: 0;
+  font: 12px/1.7 var(--ink-font-mono);
+  color: var(--ink-ink2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* —— 进度条（ProgressBlock，defineBlock 示例） —— */
 .progress {
   display: flex;

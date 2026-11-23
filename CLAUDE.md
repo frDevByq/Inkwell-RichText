@@ -14,11 +14,11 @@
 ## 工程
 
 - Node ≥ 22（`.nvmrc`；本机默认 v20，执行前 `nvm use` 或把 `~/.nvm/versions/node/v22.*/bin` 放到 PATH 前面）
-- pnpm monorepo：现有 `packages/{core,react}`、`apps/playground`；`markdown / feishu / bridge` 到对应里程碑再建
+- pnpm monorepo：现有 `packages/{core,markdown,react}`、`apps/playground`；`feishu / bridge` 到对应里程碑再建
 - 编辑内核 Tiptap v3；React 为 peer dependency；工作区内各包 `exports` 直接指向 `src`，发布时由 `publishConfig` 切到 `dist`
 - 构建：tsup 只打 JS，`.d.ts` 由 `tsc -p tsconfig.build.json` 生成（TS 7 没有 compiler API，tsup 的 dts 不可用）
 - 常用命令（在根目录）：`pnpm dev`（playground，端口 5273）/ `pnpm build` / `pnpm test` / `pnpm typecheck`
-- 验证：单测用 vitest；交互和动效用内置浏览器预览 `.claude/launch.json` 里的 `playground`，playground 把编辑器挂在 `window.__inkwell` 上
+- 验证：单测用 vitest；交互和动效用内置浏览器预览 `.claude/launch.json` 里的 `playground`，playground 把编辑器挂在 `window.__inkwell` 上，块 API 在 `window.__inkwellBlocks`
 
 ## 实现要点
 

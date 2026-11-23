@@ -46,6 +46,21 @@ export {
 } from './context'
 export { defaultSlashCommands } from './slash/commands'
 export {
+  createMarkdown,
+  createBlocks,
+  getMarkdown,
+  setMarkdown,
+  markdownToJSON,
+  markdownGuide,
+  BlockOpError,
+  type BlockOp,
+  type BlocksApi,
+  type ApplyResult,
+  type ApplyOptions,
+  type InkMarkdown,
+  type ToMarkdownOptions,
+} from '@inkwell/markdown'
+export {
   createBlockId,
   directiveAttrs,
   elementManual,
