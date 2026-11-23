@@ -1,6 +1,7 @@
 import {
   type ColorScheme,
   type ContextMenuContext,
+  type InkCodeBlockOptions,
   type InkContextMenuItem,
   Inkwell,
   type InkwellHandle,
@@ -74,10 +75,19 @@ const contextMenu = (defaults: InkContextMenuItem[], ctx: ContextMenuContext): I
   },
 ]
 
+/** 代码块「运行」示例：宿主自行实现，这里只打印并模拟 0.8s 耗时 */
+const codeBlock: InkCodeBlockOptions = {
+  onRun: ({ code, language, title }) => {
+    console.info('[playground] run', { title, language, code })
+    return new Promise((r) => setTimeout(r, 800))
+  },
+}
+
 export function App() {
   const [scheme, setScheme] = useState<ColorScheme>('light')
   const [preset, setPreset] = useState<MotionPreset>('gentle')
   const [timeScale, setTimeScale] = useState(1.15)
+  const [mode, setMode] = useState<'edit' | 'read'>('edit')
   const ref = useRef<InkwellHandle>(null)
 
   useEffect(() => {
@@ -93,6 +103,8 @@ export function App() {
       motion={{ preset, timeScale }}
       autofocus="end"
       contextMenu={contextMenu}
+      codeBlock={codeBlock}
+      editable={mode === 'edit'}
     >
       <header className="bar">
         <div className="mark">
@@ -108,6 +120,15 @@ export function App() {
               { value: 'light', label: '亮' },
               { value: 'dark', label: '暗' },
               { value: 'system', label: '系统' },
+            ]}
+          />
+          <Segmented
+            label="模式"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'edit', label: '编辑' },
+              { value: 'read', label: '只读' },
             ]}
           />
           <Segmented

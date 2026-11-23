@@ -1,0 +1,108 @@
+.menu {
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  max-width: 280px;
+  overflow: hidden;
+  background: var(--ink-paper);
+  color: var(--ink-ink);
+  border-radius: calc(var(--ink-radius) + 2px);
+  box-shadow: var(--ink-shadow), 0 0 0 1px var(--ink-line);
+  font-family: var(--ink-font-body);
+  font-size: 13.5px;
+  line-height: 1.4;
+  user-select: none;
+  outline: none;
+}
+.search {
+  flex: none;
+  margin: 6px 6px 2px;
+  padding: 6px 9px;
+  border: none;
+  border-radius: 6px;
+  outline: none;
+  background: color-mix(in srgb, var(--ink-ink) 5%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  transition: box-shadow 0.2s;
+}
+.search:focus {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink-accent) 45%, transparent);
+}
+.search::placeholder {
+  color: var(--ink-ink3);
+}
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  scrollbar-width: thin;
+}
+.sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--ink-line);
+}
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+  outline: none;
+}
+.highlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink-accent) 10%, transparent);
+}
+.item[data-danger] .highlight {
+  background: color-mix(in srgb, var(--ink-danger, #d4483b) 10%, transparent);
+}
+.icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  color: var(--ink-ink2);
+  transition: color 0.2s;
+}
+.item[data-active] .icon {
+  color: var(--ink-accent);
+}
+.item[data-danger] :is(.icon, .label) {
+  color: var(--ink-danger, #d4483b);
+}
+.label {
+  position: relative;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.check {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.empty {
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-ink3);
+}

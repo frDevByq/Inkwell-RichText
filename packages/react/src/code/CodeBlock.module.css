@@ -1,0 +1,260 @@
+/*
+ * 代码块：头部栏 + 行号槽 + 横向滚动正文。
+ * 颜色全部走 --ink-code-*，默认值跟随 --ink-* 令牌（亮暗自动切换），主题通过行内变量覆盖。
+ */
+.block {
+  --ink-code-bg: var(--ink-paper);
+  --ink-code-header-bg: color-mix(in srgb, var(--ink-ink) 3.5%, var(--ink-paper));
+  --ink-code-border: color-mix(in srgb, var(--ink-ink) 9%, transparent);
+  --ink-code-text: var(--ink-ink);
+  --ink-code-gutter: var(--ink-ink3);
+  --ink-code-lh: 1.65;
+  position: relative;
+  border-radius: var(--ink-radius);
+  box-shadow: inset 0 0 0 1px var(--ink-code-border);
+  background: var(--ink-code-bg);
+  color: var(--ink-code-text);
+  overflow: hidden;
+  transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+}
+
+/* —— 头部 —— */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 6px 0 4px;
+  background: var(--ink-code-header-bg);
+  box-shadow: inset 0 -1px 0 var(--ink-code-border);
+  font-family: var(--ink-font-body);
+  font-size: 13.5px;
+  line-height: 1;
+  user-select: none;
+  transition: background-color 0.3s;
+}
+.collapse,
+.fold {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.collapse {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  opacity: 0.6;
+  transition: opacity 0.2s, background-color 0.2s;
+}
+.collapse:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.chev {
+  display: grid;
+  place-items: center;
+}
+.title,
+.titleText {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  font-family: var(--ink-font-mono);
+  font-size: 13px;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.title {
+  field-sizing: content;
+  min-width: 6em;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  outline: none;
+  background: transparent;
+  user-select: text;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.title:hover {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.title:focus {
+  background: var(--ink-code-bg);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink-accent) 50%, transparent);
+}
+.title::placeholder {
+  color: var(--ink-code-gutter);
+  font-family: var(--ink-font-body);
+}
+.titleText {
+  padding: 0 4px;
+}
+.count {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-code-gutter);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.select,
+.iconBtn,
+.textBtn {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, opacity 0.2s;
+}
+.select {
+  gap: 4px;
+  padding: 0 6px 0 8px;
+  opacity: 0.85;
+}
+.select > svg {
+  opacity: 0.6;
+  transition: transform 0.25s;
+}
+.select[data-open] > svg {
+  transform: rotate(180deg);
+}
+.iconBtn {
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  opacity: 0.7;
+}
+.textBtn {
+  gap: 5px;
+  padding: 0 8px;
+  opacity: 0.85;
+}
+:is(.select, .iconBtn, .textBtn):hover,
+:is(.select, .iconBtn)[data-open] {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+[data-running] {
+  color: var(--ink-accent);
+  animation: ink-code-pulse 1s ease-in-out infinite;
+}
+@keyframes ink-code-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.swap {
+  display: grid;
+  place-items: center;
+}
+.swap[data-ok] {
+  color: var(--ink-accent);
+}
+.langText {
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--ink-code-gutter);
+}
+.sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--ink-code-border);
+}
+
+/* —— 正文 —— */
+.collapsible {
+  overflow: hidden;
+}
+.body {
+  display: flex;
+  overflow: hidden;
+  font-family: var(--ink-font-mono);
+  font-size: 0.875em;
+  line-height: var(--ink-code-lh);
+}
+.gutter {
+  flex: none;
+  padding: 12px 0;
+  min-width: 22px;
+  color: var(--ink-code-gutter);
+  text-align: right;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.gutter[data-numbers] {
+  min-width: 3.4em;
+}
+.ln {
+  position: relative;
+  height: calc(var(--ink-code-lh) * 1em);
+  padding: 0 10px 0 18px;
+}
+.num {
+  opacity: 0.85;
+}
+.fold {
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 4px;
+  opacity: 0.55;
+  transition: opacity 0.2s, color 0.2s, background-color 0.2s;
+}
+.fold:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.fold[data-folded] {
+  opacity: 1;
+  color: var(--ink-accent);
+}
+.scroller {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.block pre.pre {
+  margin: 0;
+  padding: 12px 16px 12px 2px;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  overflow: visible;
+  white-space: pre;
+  tab-size: 2;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+.block pre.pre :global(code),
+.block pre.pre :global(code) > * {
+  display: block;
+  padding: 0;
+  background: none;
+  font: inherit;
+  white-space: pre;
+  color: inherit;
+}

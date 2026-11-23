@@ -178,6 +178,7 @@
 }
 
 .ink-editor pre {
+  /* 无 NodeView 时（宿主自行渲染 / 静态 HTML）的回退样式；NodeView 内的样式见 code/CodeBlock.module.css */
   padding: 0.9em 1.1em;
   border-radius: var(--ink-radius);
   background: color-mix(in srgb, var(--ink-ink) 4%, transparent);
@@ -196,6 +197,52 @@
   transition: border-color 0.2s;
 }
 .ink-editor hr.ProseMirror-selectednode { border-top-color: var(--ink-accent); }
+
+/* —— 代码块：语法高亮令牌（lowlight 输出 hljs-* 类）与行折叠 —— */
+.ink-code {
+  --ink-code-comment: var(--ink-ink3);
+  --ink-code-keyword: light-dark(#c4314b, #ff7b8a);
+  --ink-code-string: light-dark(#0b4a8b, #8cc8ff);
+  --ink-code-number: light-dark(#0b7fc2, #6cc4f5);
+  --ink-code-variable: light-dark(#9a4d12, #f0a868);
+  --ink-code-func: light-dark(#6f42c1, #c6a5ff);
+  --ink-code-type: light-dark(#a35b00, #e8c178);
+  --ink-code-attr: light-dark(#0b7fc2, #6cc4f5);
+  --ink-code-meta: light-dark(#1f7a4d, #7fd6a5);
+  --ink-code-addition: light-dark(#1f7a4d, #7fd6a5);
+  --ink-code-deletion: light-dark(#b42318, #ff9b8f);
+}
+.ink-code :is(.hljs-comment, .hljs-quote) { color: var(--ink-code-comment); font-style: italic; }
+.ink-code :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag, .hljs-name, .hljs-tag) { color: var(--ink-code-keyword); }
+.ink-code :is(.hljs-string, .hljs-regexp, .hljs-symbol, .hljs-link, .hljs-selector-attr, .hljs-selector-pseudo) { color: var(--ink-code-string); }
+.ink-code :is(.hljs-number, .hljs-bullet) { color: var(--ink-code-number); }
+.ink-code :is(.hljs-variable, .hljs-template-variable, .hljs-template-tag, .hljs-params) { color: var(--ink-code-variable); }
+.ink-code :is(.hljs-title, .hljs-title.function_, .hljs-section, .hljs-selector-id) { color: var(--ink-code-func); }
+.ink-code :is(.hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-class .hljs-title, .hljs-selector-class) { color: var(--ink-code-type); }
+.ink-code :is(.hljs-attr, .hljs-attribute, .hljs-property) { color: var(--ink-code-attr); }
+.ink-code :is(.hljs-meta, .hljs-meta .hljs-keyword) { color: var(--ink-code-meta); }
+.ink-code .hljs-addition { color: var(--ink-code-addition); background: color-mix(in srgb, var(--ink-code-addition) 10%, transparent); }
+.ink-code .hljs-deletion { color: var(--ink-code-deletion); background: color-mix(in srgb, var(--ink-code-deletion) 10%, transparent); }
+.ink-code .hljs-emphasis { font-style: italic; }
+.ink-code .hljs-strong { font-weight: 650; }
+
+.ink-code-folded { display: none; }
+.ink-code-fold-more {
+  display: inline-block;
+  margin: 0 0.4em;
+  padding: 0 0.45em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink-accent) 12%, transparent);
+  color: var(--ink-accent);
+  font-size: 0.85em;
+  line-height: 1.5;
+  vertical-align: 0.05em;
+  cursor: pointer;
+  user-select: none;
+  animation: ink-fold-more-in 0.25s ease-out;
+}
+@keyframes ink-fold-more-in { from { opacity: 0; transform: scale(0.6); } }
+.ink-root[data-ink-motion='off'] .ink-code-fold-more { animation: none; }
 
 /* —— 行内 —— */
 .ink-editor strong { font-weight: 650; }

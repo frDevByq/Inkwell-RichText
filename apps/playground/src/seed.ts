@@ -14,6 +14,19 @@ export const seed = `
   <li data-type="taskItem" data-checked="true"><p>monorepo 与主题令牌</p></li>
   <li data-type="taskItem" data-checked="false"><p>块 ID 与 <mark>defineBlock</mark></p></li>
 </ul>
-<pre><code>const ink = new Inkwell({ motion: 'gentle' })</code></pre>
+<pre data-title="start_jar.sh"><code class="language-bash">#!/bin/bash
+
+# JAR 文件路径
+JAR_FILE="/home/javaweb/app-1.0.4.jar"
+APP_NAME="app"
+JVM_OPTS="-Dfile.encoding=UTF-8 -Xms6G -Xmx6G -XX:MetaspaceSize=256M -XX:MaxMetaspaceSize=512M -XX:+UseG1GC"
+
+# 检查 JAR 文件是否存在
+if [ ! -f "\$JAR_FILE" ]; then
+  echo "错误：JAR 文件 \$JAR_FILE 不存在！"
+  exit 1
+fi
+
+nohup java \$JVM_OPTS -jar "\$JAR_FILE" &gt; /dev/null 2&gt;&amp;1 &amp;</code></pre>
 <p></p>
 `

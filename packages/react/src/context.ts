@@ -1,6 +1,7 @@
 import type { ResolvedMotion } from '@inkwell/core'
 import type { Editor } from '@tiptap/core'
 import { type ComponentType, createContext, useContext, useSyncExternalStore } from 'react'
+import type { InkCodeBlockOptions } from './code/options'
 import type { ContextMenuStore } from './menu/store'
 import type { SlashStore } from './slash/store'
 
@@ -16,6 +17,7 @@ export interface InkwellContextValue {
   slash: SlashStore
   contextMenu: ContextMenuStore
   components: InkwellComponents
+  codeBlock: InkCodeBlockOptions
   /** 主题根节点，浮层 portal 到这里以继承 CSS 变量 */
   root: HTMLElement | null
 }

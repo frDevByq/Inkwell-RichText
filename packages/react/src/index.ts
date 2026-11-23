@@ -16,6 +16,15 @@ export type {
   InkContextMenuItem,
   ResolvedMenuItem,
 } from './menu/store'
+export { CodeBlockView } from './code/CodeBlockView'
+export {
+  defaultCodeThemes,
+  type CodeLanguage,
+  type CodeRunContext,
+  type CodeTheme,
+  type CodeThemeVars,
+  type InkCodeBlockOptions,
+} from './code/options'
 export { Ripple, Pressable, type RippleProps, type PressableProps } from './Ripple'
 export {
   useInkwell,
@@ -29,6 +38,11 @@ export {
 export { defaultSlashCommands } from './slash/commands'
 export {
   filterSlashCommands,
+  foldRanges,
+  getCodeFolds,
+  setCodeFolds,
+  toggleCodeFold,
+  type InkCodeBlockAttrs,
   lightTokens,
   darkTokens,
   motionPresets,

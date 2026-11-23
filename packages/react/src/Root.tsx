@@ -9,7 +9,7 @@ import {
 } from '@inkwell/core'
 import { defaultSlashCommands } from './slash/commands'
 import type { Content, Editor, Extensions } from '@tiptap/core'
-import { useEditor } from '@tiptap/react'
+import { ReactNodeViewRenderer, useEditor } from '@tiptap/react'
 import {
   type CSSProperties,
   type ReactNode,
@@ -21,6 +21,8 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
+import { CodeBlockView } from './code/CodeBlockView'
+import type { InkCodeBlockOptions } from './code/options'
 import { type InkwellComponents, InkwellContext, type InkwellContextValue } from './context'
 import { contextMenuExtension } from './menu/extension'
 import { defaultContextMenuItems } from './menu/items'
@@ -47,6 +49,8 @@ export interface InkwellRootProps {
    */
   contextMenu?: false | ((defaults: InkContextMenuItem[], ctx: ContextMenuContext) => InkContextMenuItem[])
   components?: InkwellComponents
+  /** 代码块：运行回调、主题、语言列表。只读态跟随 editable */
+  codeBlock?: InkCodeBlockOptions
   placeholder?: string
   editable?: boolean
   autofocus?: boolean | 'start' | 'end'
@@ -78,6 +82,7 @@ export function Root({
   slashCommands,
   contextMenu,
   components,
+  codeBlock,
   placeholder,
   editable = true,
   autofocus = false,
@@ -115,7 +120,11 @@ export function Root({
   const editor = useEditor(
     {
       extensions: [
-        ...inkwellKit({ getMotion: () => motionRef.current, placeholder }),
+        ...inkwellKit({
+          getMotion: () => motionRef.current,
+          placeholder,
+          codeBlockView: ReactNodeViewRenderer(CodeBlockView),
+        }),
         slashExtension(slash, () => commandsRef.current),
         contextMenuExtension(menu, () => {
           const cm = contextMenuRef.current
@@ -142,8 +151,16 @@ export function Root({
 
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null)
   const ctx = useMemo<InkwellContextValue>(
-    () => ({ editor, motion: resolved, slash, contextMenu: menu, components: components ?? {}, root: rootEl }),
-    [editor, resolved, slash, menu, components, rootEl],
+    () => ({
+      editor,
+      motion: resolved,
+      slash,
+      contextMenu: menu,
+      components: components ?? {},
+      codeBlock: codeBlock ?? {},
+      root: rootEl,
+    }),
+    [editor, resolved, slash, menu, components, codeBlock, rootEl],
   )
 
   return (
