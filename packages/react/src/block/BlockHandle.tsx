@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { animate, motion, useMotionValue } from 'motion/react'
-import { type DragEvent, type MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from 'react'
+import { type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react'
 import { timeAgo } from '../collab/hooks'
 import { useInkwell } from '../context'
 import { resolveMenuItems } from '../menu/store'
@@ -31,6 +31,18 @@ function blockAt(editor: Editor, y: number): Target | null {
   return hit
 }
 
+/** 选区（光标）所在的顶层块；触屏模式下手柄跟随它 */
+function blockAtSelection(editor: Editor): Target | null {
+  const view = editor.view
+  const $head = view.state.selection.$head
+  if ($head.depth < 1) return null
+  const pos = $head.before(1)
+  const dom = view.nodeDOM(pos)
+  if (!(dom instanceof HTMLElement)) return null
+  const node = view.state.doc.nodeAt(pos)
+  return node ? { pos, node, dom } : null
+}
+
 /** 手柄与块首行垂直居中 */
 function firstLineCenter(dom: HTMLElement): number {
   // 自定义元素里有可编辑区域（Callout 等）：对齐其中第一个文本块的首行
@@ -45,12 +57,16 @@ function firstLineCenter(dom: HTMLElement): number {
   return pt + lh / 2
 }
 
+const prevent = (e: ReactPointerEvent) => e.preventDefault()
+
 /**
- * 块拖拽柄：悬停顶层块时出现在左侧，弹簧跟随。
- * `+` 在下方插入段落并唤起斜杠菜单；`⋮⋮` 拖动排序（ProseMirror 原生拖放，FLIP 引擎负责位移动画），单击打开块菜单。
+ * 块拖拽柄：
+ * - PC：悬停顶层块时出现在左侧，弹簧跟随；`⋮⋮` 拖动排序（ProseMirror 原生拖放，FLIP 引擎负责位移动画），单击打开块菜单。
+ * - 触屏：不依赖 mousemove，跟随选区所在的顶层块显示（编辑器聚焦且可编辑时）；不启用拖拽。
+ * `+` 在下方插入段落并唤起斜杠菜单。
  */
 export function BlockHandle({ host }: { host: HTMLElement }) {
-  const { editor, motion: m, contextMenu, blockMenu, doc } = useInkwell()
+  const { editor, motion: m, contextMenu, blockMenu, doc, touch } = useInkwell()
   const [target, setTarget] = useState<Target | null>(null)
   const [visible, setVisible] = useState(false)
   const visibleRef = useRef(false)
@@ -62,7 +78,23 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
   const dragging = useRef(false)
   const self = useRef<HTMLDivElement | null>(null)
 
+  /** 把手柄移到目标块的首行（弹簧） */
+  const place = (t: Target) => {
+    const r = host.getBoundingClientRect()
+    const top = t.dom.getBoundingClientRect().top - r.top + firstLineCenter(t.dom)
+    if (!placed.current || !m.enabled) {
+      y.set(top)
+      placed.current = true
+    } else if (Math.abs(y.get() - top) > 0.5) {
+      animate(y, top, { type: 'spring', ...m.spring })
+    }
+    setTarget((prev) => (prev?.dom === t.dom && prev.pos === t.pos ? prev : t))
+    setVisible(true)
+  }
+
+  // PC：跟随鼠标
   useEffect(() => {
+    if (touch) return
     let frame = 0
     let last: { x: number; y: number } | null = null
     const update = () => {
@@ -82,16 +114,7 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
         setVisible(false)
         return
       }
-      const br = t.dom.getBoundingClientRect()
-      const top = br.top - r.top + firstLineCenter(t.dom)
-      if (!placed.current || !m.enabled) {
-        y.set(top)
-        placed.current = true
-      } else if (Math.abs(y.get() - top) > 0.5) {
-        animate(y, top, { type: 'spring', ...m.spring })
-      }
-      setTarget((prev) => (prev?.dom === t.dom && prev.pos === t.pos ? prev : t))
-      setVisible(true)
+      place(t)
     }
     const onMove = (e: MouseEvent) => {
       last = { x: e.clientX, y: e.clientY }
@@ -111,10 +134,43 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
       editor.view.dom.removeEventListener('keydown', onKey)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [editor, host, m, y, contextMenu])
+  }, [editor, host, m, y, contextMenu, touch])
 
-  // 文档变化后块的位置会动（FLIP），手柄先藏起来，等鼠标再动
+  // 触屏：跟随选区所在的顶层块；聚焦且可编辑时显示
   useEffect(() => {
+    if (!touch) return
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const t = editor.isEditable && editor.view.hasFocus() && !contextMenu.state.open ? blockAtSelection(editor) : null
+      if (t) place(t)
+      else setVisible(false)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    const onBlur = () => setVisible(false)
+    document.addEventListener('selectionchange', schedule)
+    window.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule)
+    editor.on('transaction', schedule)
+    editor.on('focus', schedule)
+    editor.on('blur', onBlur)
+    schedule()
+    return () => {
+      document.removeEventListener('selectionchange', schedule)
+      window.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
+      editor.off('transaction', schedule)
+      editor.off('focus', schedule)
+      editor.off('blur', onBlur)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [editor, host, m, y, contextMenu, touch])
+
+  // PC：文档变化后块的位置会动（FLIP），手柄先藏起来，等鼠标再动
+  useEffect(() => {
+    if (touch) return
     const hide = ({ transaction }: { transaction: { docChanged: boolean } }) => {
       if (transaction.docChanged && !dragging.current) setVisible(false)
     }
@@ -122,7 +178,7 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
     return () => {
       editor.off('transaction', hide)
     }
-  }, [editor])
+  }, [editor, touch])
 
   /** 重新确认目标仍在文档中，返回最新位置 */
   const resolve = (): Target | null => {
@@ -216,6 +272,8 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
       data-visible={visible || undefined}
       contentEditable={false}
       aria-hidden={!visible}
+      // 触屏：点手柄不能让编辑器失焦，否则手柄会立刻隐藏
+      onPointerDown={touch ? prevent : undefined}
     >
       <button type="button" className={s.btn} aria-label="在下方插入（⌥ 点击插入到上方）" title="插入块" onClick={onAdd}>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
@@ -226,11 +284,11 @@ export function BlockHandle({ host }: { host: HTMLElement }) {
         type="button"
         className={s.btn}
         data-grip=""
-        draggable
-        aria-label="拖动排序，单击打开块菜单"
-        title={`${author}拖动排序 / 块菜单`}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
+        draggable={!touch}
+        aria-label={touch ? '块菜单' : '拖动排序，单击打开块菜单'}
+        title={`${author}${touch ? '块菜单' : '拖动排序 / 块菜单'}`}
+        onDragStart={touch ? undefined : onDragStart}
+        onDragEnd={touch ? undefined : onDragEnd}
         onClick={onMenu}
       >
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden>

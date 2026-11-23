@@ -10,17 +10,26 @@ export interface InkwellComponents {
   SlashMenu?: ComponentType | null
   /** 替换右键菜单；传 null 不渲染（事件仍被接管，需关闭请用 Root 的 contextMenu={false}） */
   ContextMenu?: ComponentType | null
+  /** 替换选区浮动菜单；传 null 不渲染（需关闭请用 Root 的 selectionMenu={false}） */
+  SelectionMenu?: ComponentType | null
 }
 
 export interface InkwellContextValue {
   editor: Editor
   motion: ResolvedMotion
+  /**
+   * 是否为触屏模式（Root 的 input 解析结果）。触屏下不渲染自定义光标 / 选区 / 组字镜像，
+   * 右键菜单交给系统，块拖拽柄跟随选区显示。
+   */
+  touch: boolean
   /** 已解析的配色（system 已换成 light / dark） */
   scheme: 'light' | 'dark'
   slash: SlashStore
   contextMenu: ContextMenuStore
   /** 块菜单项（拖拽柄单击）；返回 null 表示关闭 */
   blockMenu: () => ((ctx: ContextMenuContext) => InkContextMenuItem[]) | null
+  /** 选区浮动菜单项；返回 null 表示关闭 */
+  selectionMenu: () => ((ctx: ContextMenuContext) => InkContextMenuItem[]) | null
   components: InkwellComponents
   codeBlock: InkCodeBlockOptions
   /** 主题根节点，浮层 portal 到这里以继承 CSS 变量 */

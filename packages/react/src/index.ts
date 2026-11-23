@@ -5,10 +5,16 @@ import { Root } from './Root'
 import { Presence } from './collab/Presence'
 import { Versions } from './collab/Versions'
 import { CommentRail } from './collab/CommentRail'
+import { KeyboardBar } from './keyboard/KeyboardBar'
+import { SelectionMenu } from './menu/SelectionMenu'
 
-export const Inkwell = { Root, Content, Outline, Presence, Versions, CommentRail }
+export const Inkwell = { Root, Content, Outline, Presence, Versions, CommentRail, SelectionMenu, KeyboardBar }
 
 export { Root as InkwellRoot, type InkwellRootProps, type InkwellHandle } from './Root'
+export { type InkInputMode, occludedHeight, resolveInput } from './input'
+export { KeyboardBar } from './keyboard/KeyboardBar'
+export { SelectionMenu } from './menu/SelectionMenu'
+export { defaultSelectionMenuItems } from './menu/selectionItems'
 export { Content as InkwellContent, type InkwellContentProps } from './Content'
 export { Outline as InkwellOutline, useOutline, type InkwellOutlineProps, type OutlineItem } from './block/Outline'
 export { BlockHandle } from './block/BlockHandle'

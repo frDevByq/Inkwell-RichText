@@ -274,6 +274,7 @@ export function App() {
         </aside>
         <div className="doc">
           <Inkwell.Content />
+          <Inkwell.KeyboardBar />
           <Inkwell.CommentRail className="rail" />
         </div>
         <AnimatePresence mode="wait">

@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core'
+import type { ReactNode } from 'react'
 import type { ContextMenuContext, InkContextMenuItem } from './store'
 
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -47,7 +48,7 @@ async function paste({ editor }: ContextMenuContext) {
   }
 }
 
-const mark = (name: string, title: string, icon: string, keys: string): InkContextMenuItem => ({
+export const mark = (name: string, title: string, icon: ReactNode, keys: string): InkContextMenuItem => ({
   id: name,
   title,
   icon,

@@ -49,8 +49,10 @@ import { type InkwellCollab, type InkwellComponents, InkwellContext, type Inkwel
 import { defaultBlockMenuItems } from './block/items'
 import { defaultElements } from './elements'
 import { type HostOptions, InkHost } from './host'
+import { type InkInputMode, resolveInput } from './input'
 import { contextMenuExtension } from './menu/extension'
 import { defaultContextMenuItems } from './menu/items'
+import { defaultSelectionMenuItems } from './menu/selectionItems'
 import { type ContextMenuContext, ContextMenuStore, type InkContextMenuItem } from './menu/store'
 import { slashExtension } from './slash/extension'
 import { type InkSlashCommand, SlashStore } from './slash/store'
@@ -109,6 +111,16 @@ export interface InkwellRootProps {
   contextMenu?: false | ((defaults: InkContextMenuItem[], ctx: ContextMenuContext) => InkContextMenuItem[])
   /** 块菜单项（拖拽柄单击打开），用法同 contextMenu；ctx.pos 为块的前位置 */
   blockMenu?: false | ((defaults: InkContextMenuItem[], ctx: ContextMenuContext) => InkContextMenuItem[])
+  /**
+   * 选区浮动菜单项（选中文字后出现的图标条）。函数在每次显示时调用；传 false 关闭。
+   * 只读时只保留不修改内容的项（如评论）。
+   */
+  selectionMenu?: false | ((defaults: InkContextMenuItem[], ctx: ContextMenuContext) => InkContextMenuItem[])
+  /**
+   * 输入模式：auto 按 `(pointer: coarse)` 判断。触屏模式下不渲染自定义光标 / 选区（保留原生选区与输入法），
+   * 右键菜单交给系统，块拖拽柄跟随选区所在块显示，并提供键盘上方工具栏（KeyboardBar）。
+   */
+  input?: InkInputMode
   components?: InkwellComponents
   /** 代码块：运行回调、主题、语言列表。只读态跟随 editable */
   codeBlock?: InkCodeBlockOptions
@@ -150,6 +162,8 @@ export function Root({
   slashCommands,
   contextMenu,
   blockMenu,
+  selectionMenu,
+  input = 'auto',
   components,
   codeBlock,
   placeholder,
@@ -163,6 +177,10 @@ export function Root({
 }: InkwellRootProps) {
   const prefersDark = useMedia('(prefers-color-scheme: dark)')
   const prefersReduced = useMedia('(prefers-reduced-motion: reduce)')
+  const coarse = useMedia('(pointer: coarse)')
+  const touch = resolveInput(input, coarse)
+  const touchRef = useRef(touch)
+  touchRef.current = touch
   const scheme = colorScheme === 'system' ? (prefersDark ? 'dark' : 'light') : colorScheme
   const vars = useMemo(() => themeToCssVars(resolveTheme(theme, scheme)), [theme, scheme])
 
@@ -184,6 +202,13 @@ export function Root({
     if (bm === false) return null
     return (ctx: ContextMenuContext) => (bm ? bm(defaultBlockMenuItems, ctx) : defaultBlockMenuItems)
   })
+  const selectionMenuRef = useRef(selectionMenu)
+  selectionMenuRef.current = selectionMenu
+  const [getSelectionMenu] = useState(() => () => {
+    const sm = selectionMenuRef.current
+    if (sm === false) return null
+    return (ctx: ContextMenuContext) => (sm ? sm(defaultSelectionMenuItems, ctx) : defaultSelectionMenuItems)
+  })
 
   const [slash] = useState(() => new SlashStore())
   const [menu] = useState(() => new ContextMenuStore())
@@ -201,11 +226,15 @@ export function Root({
       }),
       ...(doc ? [InkCollab.configure({ doc, getMotion: () => motionRef.current })] : []),
       slashExtension(slash, () => commandsRef.current),
-      contextMenuExtension(menu, () => {
-        const cm = contextMenuRef.current
-        if (cm === false) return null
-        return (ctx) => (cm ? cm(defaultContextMenuItems, ctx) : defaultContextMenuItems)
-      }),
+      contextMenuExtension(
+        menu,
+        () => {
+          const cm = contextMenuRef.current
+          if (cm === false) return null
+          return (ctx) => (cm ? cm(defaultContextMenuItems, ctx) : defaultContextMenuItems)
+        },
+        () => touchRef.current,
+      ),
       InkHost,
       ...(elements ? elements(defaultElements) : defaultElements),
       ...(extensions ?? []),
@@ -331,9 +360,11 @@ export function Root({
     () => ({
       editor,
       motion: resolved,
+      touch,
       slash,
       contextMenu: menu,
       blockMenu: getBlockMenu,
+      selectionMenu: getSelectionMenu,
       scheme,
       components: components ?? {},
       codeBlock: codeBlock ?? {},
@@ -341,7 +372,7 @@ export function Root({
       doc,
       collab,
     }),
-    [editor, resolved, scheme, slash, menu, getBlockMenu, components, codeBlock, rootEl, doc, collab],
+    [editor, resolved, touch, scheme, slash, menu, getBlockMenu, getSelectionMenu, components, codeBlock, rootEl, doc, collab],
   )
 
   return (
@@ -351,6 +382,7 @@ export function Root({
         className={className ? `ink-root ${className}` : 'ink-root'}
         data-ink-scheme={scheme}
         data-ink-motion={resolved.enabled ? 'on' : 'off'}
+        data-ink-input={touch ? 'touch' : 'pointer'}
         style={{ ...vars, ...style } as CSSProperties}
       >
         {children}

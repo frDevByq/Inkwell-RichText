@@ -1,0 +1,41 @@
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 58;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  background: var(--ink-paper);
+  border-top: 1px solid var(--ink-line);
+  box-shadow: 0 -1px 2px rgb(0 0 0 / 0.04);
+  scrollbar-width: none;
+  user-select: none;
+}
+.btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-ink2);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.btn:active {
+  background: color-mix(in srgb, var(--ink-ink) 8%, transparent);
+}
+.btn[data-active] {
+  background: color-mix(in srgb, var(--ink-accent) 12%, transparent);
+  color: var(--ink-accent);
+}
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

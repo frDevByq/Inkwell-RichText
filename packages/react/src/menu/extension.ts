@@ -8,11 +8,11 @@ export type ContextMenuItemsFn = (ctx: ContextMenuContext) => InkContextMenuItem
 const MENU_ATTR = 'data-ink-context-menu'
 
 /**
- * 接管编辑器内的 contextmenu：按住 Shift 右键保留浏览器原生菜单。
+ * 接管编辑器内的 contextmenu：按住 Shift 右键保留浏览器原生菜单；触屏模式（getTouch()）下完全不接管。
  * 菜单打开期间编辑器保持焦点（菜单项 mousedown 时 preventDefault），键盘事件经 handleKeyDown 交给 store。
  * 文档变化、选区变化、失焦、滚动、窗口尺寸变化都会关闭菜单。
  */
-export function contextMenuExtension(store: ContextMenuStore, getItems: () => ContextMenuItemsFn | null) {
+export function contextMenuExtension(store: ContextMenuStore, getItems: () => ContextMenuItemsFn | null, getTouch: () => boolean = () => false) {
   const open = (view: EditorView, event: MouseEvent, editor: ContextMenuContext['editor']) => {
     const fn = getItems()
     if (!fn) return false
@@ -67,7 +67,8 @@ export function contextMenuExtension(store: ContextMenuStore, getItems: () => Co
             },
             handleDOMEvents: {
               contextmenu: (view, event) => {
-                if (event.shiftKey) return false
+                // 触屏：长按交给系统原生选区与菜单，不接管
+                if (getTouch() || event.shiftKey) return false
                 if (open(view, event, editor)) {
                   event.preventDefault()
                   return true
