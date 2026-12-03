@@ -85,7 +85,7 @@ pnpm typecheck
 pnpm build      # 构建 packages/*（tsup 打 JS，tsc 生成 .d.ts）
 ```
 
-工作区内各包的 `exports` 直接指向 `src`，发布时由 `publishConfig` 切换到 `dist`。
+各包 `exports` 为条件导出：仓库内通过 `source` 条件直接使用 `src`，外部引用默认拿到 `dist` 构建产物（需先 `pnpm build`）。
 
 ## 命令行
 

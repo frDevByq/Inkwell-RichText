@@ -16,7 +16,7 @@
 - Node ≥ 22（`.nvmrc`；本机默认 v20，执行前 `nvm use` 或把 `~/.nvm/versions/node/v22.*/bin` 放到 PATH 前面）
 - pnpm monorepo：现有 `packages/{core,markdown,collab,react,cli}`、`apps/playground`；`feishu / bridge` 到对应里程碑再建。Yjs 相关全部在 `collab`
 - `cli`（M6a，方案见 `docs/02-协同存储方案.md`）：Node 端命令行，tsup 打成单文件 `packages/cli/dist/cli.js`，改了 core / markdown / collab 后要重新 build 才生效；schema 用 core 的 `headlessExtensions()`，内置元素的 spec 改动要同时保持 core 与 react 一致
-- 编辑内核 Tiptap v3；React 为 peer dependency；工作区内各包 `exports` 直接指向 `src`，发布时由 `publishConfig` 切到 `dist`
+- 编辑内核 Tiptap v3；React 为 peer dependency；各包 `exports` 用条件导出：`source` 指向 `src`（仓库内 tsconfig `customConditions`、playground / webview-host / vitest 的 `resolve.conditions`、cli 的 tsup 都带上它），默认指向 `dist`，供外部项目以 `link:` 或 submodule 引用构建产物
 - 构建：tsup 只打 JS，`.d.ts` 由 `tsc -p tsconfig.build.json` 生成（TS 7 没有 compiler API，tsup 的 dts 不可用）
 - 常用命令（在根目录）：`pnpm dev`（playground，端口 5273）/ `pnpm build` / `pnpm test` / `pnpm typecheck`
 - 验证：单测用 vitest。**除非用户明确要求，不做浏览器预览测试**（不自行启动 / 截图 / 点击 playground）；需要时用内置浏览器预览 `.claude/launch.json` 里的 `playground`，playground 把编辑器挂在 `window.__inkwell` 上，块 API 在 `window.__inkwellBlocks`，协作文档在 `window.__inkwellDoc`，`window.__inkwellAgents.join()` 可在控制台创建 Agent
