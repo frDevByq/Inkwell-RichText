@@ -17,7 +17,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm --clean --external react --loader .module.css=local-css && tsc -p tsconfig.build.json",
+    "build": "node build.mjs && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
   },
   "peerDependencies": {
@@ -45,6 +45,7 @@
     "@types/react-dom": "^19",
     "fake-indexeddb": "^6.2.8",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "esbuild": "^0.28.2"
   }
 }
